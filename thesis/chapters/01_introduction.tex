@@ -1,0 +1,35 @@
+\chapter{Introduction and System Architecture}
+\label{ch:intro}
+
+Micro-turbojets in the 50--100\,N thrust class operate at low Reynolds numbers, high rotational speeds (>100,000\,RPM), and large relative tip clearances compared to full-scale aero-engines~\cite{czarnecki2025review}. Consequently, aerodynamic losses, thermal tip growth, combustion pressure drop, and rotor-bearing dynamics are tightly coupled. The classic KJ-66 micro-turbojet designed by Schreckling and Art{\'e}s de Arcos~\cite{schreckling1997kj66} serves as an ideal open-hardware benchmark because its complete construction drawings and numerous independent 3D CFD/combustor studies~\cite{mdpi2023powerbalance,mdpi2024combustorturbine,mdpi2023soot,mdpi2020variablegeom,arxiv2026mixingplane} are publicly available.
+
+\section{Baseline Engine Specification}
+
+The target baseline is a single-spool KJ-66 micro-turbojet rated at approximately 75\,N sea-level static (SLS) ISA thrust (101,325\,Pa, 288.15\,K) burning Jet-A / kerosene surrogate fuel. \autoref{tab:baseline_spec} summarizes the key blueprint-anchored geometric and thermodynamic parameters.
+
+\begin{table}[H]
+\centering
+\caption{KJ-66 micro-turbojet baseline specification anchored to original blueprints~\cite{schreckling1997kj66}.}
+\label{tab:baseline_spec}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Engineering Anchor} \\
+\midrule
+Design spool speed & $117{,}000\text{ RPM}$ & Off-design sweep $80{,}000\text{--}120{,}000\text{ RPM}$ \\
+Air mass flow / OPR & $0.22\text{ kg/s}$ / $2.2:1$ & Sea-level static ISA ($101.325\text{ kPa}$, $288.15\text{ K}$) \\
+Compressor stage & $6+6$ impeller / $15$-wedge diffuser & KKK K26-2670GA ($\varnothing 66\text{ mm}$ tip) + 36 rear deswirl vanes \\
+Combustor & Reverse-flow annular liner & 6 rear vaporizer sticks, 144 primary/secondary/dilution holes \\
+Axial turbine stage & $15$-vane NGV / $23$-blade rotor & Inconel 600 NGV, cast Inconel 713C $\varnothing 66\text{ mm}$ wheel \\
+Rotor / casing envelope & $165\text{ mm}$ shaft / $240\text{ mm}$ length & $87\text{ mm}$ bearing span, $2\times$ ISO 608 C3 bearings, $\varnothing 111\text{ mm}$ OD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Non-Negotiable Verification Architecture}
+
+All modules exchange strictly typed SI-unit Pydantic v2 schemas (\texttt{EngineSpec}, \texttt{StationState}, \texttt{FlowpathGeometry}, \texttt{ComponentMaps}, and \texttt{MechanicalEnvelope}) under three non-negotiable engineering rules:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Coupled Dependency Chain:} 0D Cycle $\rightarrow$ 1D Meanline $\rightarrow$ 0D/1D Combustor Kinetics $\rightarrow$ Rotordynamics $\rightarrow$ Parametric CAD \& Meshing $\rightarrow$ Remote 3D CFD/FEA.
+  \item \textbf{No Fake Physics:} Every stage is gated by automated \texttt{pytest} checks (mass conservation $< 10^{-6}$, shaft power balance $< 10^{-5}$, real-gas cross-checks, and $0.0\,mm^3$ CAD assembly clash). Solver artifacts and non-converged CFD metrics are exposed explicitly rather than tuned to pass.
+  \item \textbf{Reproducible Local/Cloud Split:} Phase~1 and Phase~1.5 run locally in a Python~3.13 virtual environment ($numpy\ge 2.1,<2.4$), while heavy 3D Linux solvers execute on ephemeral GCP Spot VMs under 4-layer cost and auto-kill safeguards.
+\end{enumerate}

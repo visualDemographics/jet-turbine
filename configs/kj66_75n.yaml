@@ -1,0 +1,128 @@
+# Canonical KJ-66 Micro-Turbojet (Classic 75 N Rating) Specification — Strict SI Units
+# Anchored to Schreckling & Artes de Arcos KJ-66 Blueprints (v5.2.97 / 15.2.97)
+# and verified against open-access KJ-66 literature in literature/README.md.
+
+engine_name: KJ-66-75N
+design_rpm: 117000.0
+off_design_rpm_min: 80000.0
+off_design_rpm_max: 120000.0
+mass_flow_air_kg_s: 0.22
+opr: 2.2
+design_tt4_k: 970.0
+
+ambient:
+  p0_pa: 101325.0
+  t0_k: 288.15
+  mach0: 0.0
+  altitude_m: 0.0
+
+fuel:
+  name: Jet-A
+  pycycle_fuel_type: Jet-A(g)
+  cantera_mechanism: nDodecane_Reitz.yaml
+  cantera_fuel_species: c12h26
+  lhv_j_per_kg: 43100000.0
+  density_kg_per_m3: 800.0
+  fuel_temp_k: 298.15
+
+components:
+  eta_inlet_recovery: 0.99
+  eta_comp_is: 0.75
+  eta_turb_is: 0.80
+  eta_comb: 0.95
+  dp_comb_frac: 0.05
+  eta_mech: 0.98
+  nozzle_cv: 0.97
+  bleed_frac: 0.015
+
+geometry:
+  casing_od_m: 0.111
+  shroud_id_m: 0.1074
+  overall_length_m: 0.240
+
+  # KKK K26-2670GA (Nr. 53261232019), 6 main + 6 splitter blades
+  impeller_tip_d_m: 0.066
+  impeller_inlet_hub_d_m: 0.0135
+  impeller_inlet_shroud_d_m: 0.0462
+  impeller_axial_length_m: 0.031
+  impeller_blade_axial_length_m: 0.0225
+  impeller_bore_d_m: 0.007
+  impeller_tip_clearance_m: 0.0002
+  impeller_backsweep_deg: 25.0
+  impeller_main_blades: 6
+  impeller_splitter_blades: 6
+
+  # Radial wedge diffuser (15 wedges + 36 axial deswirl blades, Blatt D)
+  diffuser_vanes: 15
+  diffuser_inlet_d_m: 0.0665
+  diffuser_wedge_le_d_m: 0.072
+  diffuser_wedge_te_d_m: 0.091
+  diffuser_channel_width_m: 0.0065
+  diffuser_deswirl_vanes: 36
+
+  # Annular reverse-flow vaporizing combustor (Blatts E, F, G)
+  combustor_inner_liner_id_m: 0.043
+  combustor_outer_liner_id_m: 0.094
+  combustor_inner_length_m: 0.076
+  combustor_outer_length_m: 0.070
+  combustor_liner_thickness_m: 0.0004
+  combustor_vaporizer_tubes: 6
+  combustor_vaporizer_od_m: 0.006
+  combustor_vaporizer_length_m: 0.062
+
+  # Single-stage uncooled axial turbine (15 Inconel 600 NGVs, 23 Inconel 713C rotor blades)
+  ngv_vanes: 15
+  ngv_exit_angle_deg: 60.0
+  ngv_shroud_id_m: 0.0664
+  turbine_blades: 23
+  turbine_tip_d_m: 0.066
+  turbine_hub_d_m: 0.0445
+  turbine_tip_clearance_m: 0.00015
+  turbine_blade_chord_m: 0.0065
+  turbine_disk_thickness_m: 0.0076
+  turbine_bore_d_m: 0.008
+
+  # Convergent exhaust nozzle + inner cone (Blatts H, N)
+  nozzle_inlet_d_m: 0.0664
+  nozzle_exit_d_m: 0.0533
+  nozzle_length_m: 0.024
+  exhaust_cone_base_d_m: 0.044
+  exhaust_cone_length_m: 0.075
+  exhaust_cone_tip_d_m: 0.010
+
+  # Stepped tool-steel shaft + 2x ISO 608 C3 bearings (Blatts B, C)
+  shaft_total_length_m: 0.165
+  shaft_bearing_span_m: 0.087
+  shaft_center_od_m: 0.0145
+  shaft_bearing_journal_d_m: 0.008
+  shaft_front_overhang_m: 0.048
+  shaft_rear_overhang_m: 0.030
+  shaft_tunnel_length_m: 0.100
+  shaft_tunnel_od_m: 0.026
+  bearing_od_m: 0.022
+  bearing_width_m: 0.007
+  bearing_preload_n: 40.0
+
+materials:
+  impeller_material: Al-2618 / Cast Al
+  impeller_density_kg_m3: 2760.0
+  max_impeller_tip_speed_m_s: 480.0
+  turbine_material: Inconel 713C
+  turbine_density_kg_m3: 7910.0
+  # Inconel 713C allowable root stress at ~650-700 C rotor metal temp (100h rupture ~550 MPa, YS ~720 MPa)
+  turbine_allowable_root_stress_pa: 450000000.0
+  max_turbine_an2_m2_rpm2: 35000000.0
+  max_tt4_k: 1150.0
+  max_egt_k: 923.15
+  shaft_material: Tool Steel 4340/1.2210
+  shaft_density_kg_m3: 7850.0
+  shaft_youngs_modulus_pa: 205000000000.0
+  shaft_poisson_ratio: 0.29
+  min_critical_speed_margin_pct: 15.0
+
+validation_targets:
+  target_thrust_n: 75.0
+  target_egt_k: 843.15
+  target_fuel_flow_ml_min: 260.0
+  target_opr: 2.2
+  target_mass_flow_kg_s: 0.22

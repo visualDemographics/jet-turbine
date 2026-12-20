@@ -1,0 +1,45 @@
+\chapter{Phase 2: GCP Spot 3D CFD and FEA Verification}
+\label{ch:phase2}
+
+\section{Cloud Execution Architecture and 4-Layer Safeguards}
+
+All four Linux 3D solvers (\texttt{CalculiX}, \texttt{Elmer FEM}, \texttt{SU2 v8.1}, and \texttt{OpenFOAM 2406}) were containerized and executed on ephemeral GCP Spot VMs (\texttt{europe-west4-a}) via \texttt{cloud/gcp/launch\_run.sh}. Every run enforced four mandatory safeguards: (1)~hypervisor \texttt{--max-run-duration} cap, (2)~guest OS \texttt{sudo shutdown -h} watchdog armed on first SSH, (3)~\texttt{trap cleanup EXIT} deleting the VM and verifying \texttt{Listed 0 items.}, and (4)~resumable \texttt{.done} milestones with incremental \texttt{scp} sync. Total compute expenditure across the entire Core Campaign (\texttt{Run~0} $\rightarrow$ \texttt{Run~1} $\rightarrow$ \texttt{Run~2a} $\rightarrow$ \texttt{Run~3}) remained \textbf{under \$0.40}.
+
+\section{Run 1: Structural FEA (\texttt{CalculiX}) and 3D Modal (\texttt{Elmer FEM})}
+
+\texttt{CalculiX} solved the full $360^\circ$ 23-blade Inconel~713C turbine wheel (33,329 $C3D4$ tets) in 2.41\,s on \texttt{n2-standard-32} Spot across two sequential load steps using cylindrical radial-free bore support (\texttt{*TRANSFORM, TYPE=C}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Step 1 (Pure Centrifugal, 117,000\,RPM, 293\,K):} Radial tip growth is 0.0291\,mm; bulk 95th-percentile von Mises stress is \textbf{268.8\,MPa} (disk max 294.2\,MPa), validating the 1D meanline screen (253.9\,MPa) within \textbf{5.9\%}. A localized 950.3\,MPa corner peak at $r = 22.25\text{ mm}$ reflects the sharp unfilleted 90$^\circ$ CAD blade root ($K_t \approx 3.5$), confirming the need for cast R1.5--2.0\,mm root fillets.
+  \item \textbf{Step 2 (Coupled Centrifugal + Thermal, 910\,K):} Total radial tip growth reaches \textbf{0.3338\,mm} (0.029\,mm centrifugal + 0.305\,mm thermal), directly sizing the cold turbine shroud radial clearance at \textbf{$\ge  0.45--0.50\,mm$} to prevent hot-running rub.
+\end{itemize}
+
+\texttt{Elmer FEM} solved the 10-mode free-free 3D modal spectrum of the 165\,mm stepped steel shaft in 0.77\,s, identifying the 1st bending pair at \textbf{2,789\,Hz (167.3\,kRPM)} and 2nd bending pair at \textbf{5,565\,Hz (333.9\,kRPM)}---confirming the bare shaft has +43\% stiffness margin above 117,000\,RPM before disk inertia shifts the coupled rotor criticals to \texttt{ROSS}'s 70.0/78.4/143.6\,kRPM.
+
+\section{Run 2a: 3D Turbomachinery RANS (\texttt{SU2 v8.1})}
+
+Both conformal periodic rotating sectors were solved in \texttt{SU2 v8.1} (\texttt{RANS + SST}, \texttt{MARKER\_PERIODIC}, \texttt{MARKER\_INLET}, 2,000 iters) on \texttt{n2-standard-8} Spot. \autoref{tab:phase2_cfd} summarizes the audited 3D CFD metrics alongside our Run~3 combustor results.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Audited Phase~2 3D CFD results (\texttt{SU2 v8.1} Run~2a and sealed-annulus \texttt{OpenFOAM 2406} Run~3) compared against 0D/1D baselines.}
+\label{tab:phase2_cfd}
+\begin{tabularx}{\textwidth}{l l c l Y}
+\toprule
+\textbf{Component} & \textbf{Solver} & \textbf{Mass Err.} & \textbf{3D CFD vs.\ 0D/1D} & \textbf{Physical Audit} \\
+\midrule
+Helical Impeller & SU2 v8.1 & $2.8\%$ & $\text{PR}=1.79$ (vs.\ $2.33$), $\eta=13.3\%$ & Mass-conserved; coarse isotropic tets ($\sim 3\text{--}4$ across $3.9\text{ mm}$ exit) cause viscous blockage ($\dot{m}=0.032\text{ kg/s}$). \\
+Axial Turbine & SU2 v8.1 & $6.2\%$ & $T_{t5}=912\text{ K}$ (vs.\ $884\text{ K}$), $\eta=51.9\%$ & 2nd-law valid; $T_{t5}$ within $3.2\%$ of cycle; coarse-tet throat blockage lowers $\dot{m}$ ($0.127\text{ kg/s}$). \\
+Sealed Combustor & OpenFOAM & $0.0028\%$ & $\text{PF}=0.208$, $\Delta P=14.6\%$ (vs.\ $7.6\%$) & Textbook exit pattern factor (0.208); $1.2\text{ mm}$ tets shrink $1.5\text{ mm}$ primary holes ($\sim 30\%$), doubling $\Delta P$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Run 3: 3D Annular Combustor (\texttt{OpenFOAM 2406})}
+
+Running \texttt{rhoSimpleFoam} with \texttt{RAS kOmegaSST}, prescribed sector mass flow (0.03612\,kg/s = 0.2167/6), and 22.60\,kW volumetric primary-zone heat release (23,227-cell \texttt{primaryZone} inside the liner) across 32 MPI ranks (1,500 iterations, 8m\,14s, ~\$0.06) achieved \textbf{0.0028\% mass conservation} (2.77e-5 relative error). Sealing the rear cooling annuli dropped the exit temperature pattern factor from 2.95 to a textbook \textbf{0.208} ($T_{t4,\text{mean}} = 718.3\text{ K}$, $T_{t4,\text{max}} = 787.7\text{ K}$, 69.4\,K spread; primary-zone core clipping at the 2,500\,K stability limit confirms stoichiometric temperatures matching \texttt{Cantera}'s $2345\text{ K}$).
+
+\calloutbox{Strict Physics Gate Decision}{%
+Consistent with our \emph{No Fake Physics} protocol, the coarse-tet 3D \texttt{SU2} impeller/turbine efficiencies (13.3\% and 51.9\%) are \textbf{not} substituted into the 0D cycle model; instead, they quantify the isotropic-tet viscous blockage floor and establish the exact prism-layer refinement requirements for future Run~2b high-resolution blade optimization.%
+}

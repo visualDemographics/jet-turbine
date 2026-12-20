@@ -1,0 +1,48 @@
+\chapter{Phase 1: 0D/1D Physics, Kinetics, and Rotordynamics}
+\label{ch:phase1}
+
+\section{0D Thermodynamic Cycle Matching}
+
+The steady-state Brayton cycle is implemented in \texttt{OpenMDAO} + \texttt{om-pycycle} (v4.4.0) using NASA CEA \texttt{Jet-A(g)} equilibrium thermodynamics and independently cross-checked against \texttt{CoolProp} and \texttt{Cantera} real-gas properties (1.06\% $c_p$ and $\Delta h$ agreement). At the design point (117,000\,RPM, OPR = 2.2, $T_{t4} = 970.0\text{ K}$), the cycle predicts 75.34\,N net static thrust, 883.8\,K EGT ($T_{t5}$), and 248.4\,ml/min kerosene flow (0.00331\,kg/s), with mass conservation residual $1.26 \times 10^{-16}$ and shaft power balance residual $6.78 \times 10^{-16}$ ($W_{\text{comp}} = 21.45\text{ kW}$, $W_{\text{turb}} = 21.89\text{ kW}$ at $\eta_{\text{mech}} = 0.98$). \autoref{tab:stations} details the full thermodynamic state from Station~0 to Station~9, and \autoref{fig:cycle_sweeps} shows parametric sweeps across OPR and $T_{t4}$.
+
+\begin{table}[H]
+\centering
+\caption{KJ-66 design-point thermodynamic station summary (117,000\,RPM, ISA SLS).}
+\label{tab:stations}
+\begin{tabularx}{\textwidth}{c l r r r r r}
+\toprule
+\textbf{St.} & \textbf{Location} & $P_t$ \textbf{[kPa]} & $T_t$ \textbf{[K]} & $P_s$ \textbf{[kPa]} & $\dot{m}$ \textbf{[kg/s]} & \textbf{Mach} \\
+\midrule
+0 & Ambient & 101.32 & 288.15 & 101.32 & 0.2200 & 0.000 \\
+2 & Compressor inlet & 100.31 & 288.15 & 92.16 & 0.2200 & 0.350 \\
+3 & Compressor exit / diffuser & 220.69 & 384.95 & 211.32 & 0.2167 & 0.250 \\
+4 & Combustor exit / NGV inlet & 209.65 & 970.00 & 206.55 & 0.2200 & 0.150 \\
+5 & Turbine exit & 130.57 & 883.79 & 114.29 & 0.2200 & 0.450 \\
+8/9 & Convergent nozzle throat/exit & 130.57 & 883.79 & 101.32 & 0.2200 & 0.625 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/cycle_sweeps.png}
+\caption{Parametric 0D cycle sensitivity sweeps across compressor pressure ratio (OPR) and turbine inlet temperature ($T_{t4}$), validating the 75\,N KJ-66 operating envelope.}
+\label{fig:cycle_sweeps}
+\end{figure}
+
+\section{1D Meanline Turbomachinery and Mechanical Screen}
+
+Following micro-scale centrifugal loss correlations~\cite{vaneck2015mgt}, the 1D compressor model sizes the $6+6$ KKK-class impeller ($U_2 = 404.3\text{ m/s}$, Wiesner slip factor $0.823$, $\beta_{1,\text{tip}} = 64.7^\circ$, $\beta_2 = 25^\circ$ backsweep, $M_{1,\text{rel,tip}} = 0.931$), predicting stage $\text{PR} = 2.33$ and $\eta_{\text{is}} = 75.1\%$. The 1D axial turbine meanline matches the choked NGV throat area ($A_{4,\text{geom}} = 820.1\text{ mm}^2$ vs.\ cycle $A_4^* = 823.7\text{ mm}^2$) with reaction $R = 0.315$, NGV exit swirl $\alpha_4 = 60.0^\circ$, Zweifel loading $Z_w = 1.331$, and Reynolds-corrected Soderberg efficiency $\eta_{\text{is}} = 84.2\%$. The preliminary mechanical screen yields $AN^2 = 2.55 \times 10^7\text{ in}^2\cdot\text{RPM}^2$ and blade-root centrifugal stress $\sigma_{\text{root}} = 253.9\text{ MPa}$ (safety factor $1.77$ against Inconel~713C $450\text{ MPa}$ rupture strength at $650\text{--}700\,^\circ\text{C}$).
+
+\section{Combustor Kinetics and Rotordynamics}
+
+A two-zone \texttt{Cantera} equilibrium/PSR model (\texttt{nDodecane\_Reitz.yaml}) anchored to Station~3 yields global equivalence ratio $\phi_{\text{glob}} = 0.228$, stoichiometric primary-zone adiabatic flame temperature $T_{\text{ad,pz}} = 2344.8\text{ K}$, primary residence time $\tau_{\text{pz}} = 0.82\text{ ms}$, mixed exit temperature $T_{\text{mix}} = 962.3\text{ K}$ (vs.\ $970\text{ K}$ target, energy balance error $5.56 \times 10^{-10}$), and a 1D orifice liner pressure-drop estimate of 7.56\% across the $1,536.2\,mm^2$ total hole area~\cite{mdpi2023soot,mdpi2020variablegeom}.
+
+High-speed rotor-bearing stability is evaluated with a 16-element \texttt{ROSS} Timoshenko shaft model (2x ISO~608 C3 bearings at $k = 1.5 \times 10^7\text{ N/m}$, impeller and turbine disk inertias)~\cite{mdpi2024campbell,mdpi2023rotordynamics}. Forward whirl critical speeds occur at 70.0\,kRPM, 78.4\,kRPM, and 143.6\,kRPM, giving a \textbf{22.8\% separation margin} at the 117,000\,RPM design speed (\autoref{fig:campbell}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/campbell_diagram.png}
+\caption{ROSS Campbell diagram for the 165\,mm stepped KJ-66 rotor on ISO~608 C3 bearings showing forward/backward whirl branches and 22.8\% critical-speed margin at 117,000\,RPM.}
+\label{fig:campbell}
+\end{figure}

@@ -1,0 +1,35 @@
+\chapter{Phase 1.5: Parametric CAD and Conformal Meshing}
+\label{ch:cad}
+
+\section{Blueprint-Anchored Parametric CAD (\texttt{build123d})}
+
+All 15 mechanical components and CFD fluid-negative domains are generated deterministically from \texttt{FlowpathGeometry} using \texttt{build123d} (v0.15.0) in Algebra Mode. Every solid passes automated \texttt{pytest} gates requiring OpenCASCADE validity (\texttt{is\_valid == True}), single-solid topology (\texttt{len(solids) == 1}), exact 240.0\,mm overall axial length, 1,108\,g calculated dry mass, and \textbf{$0.0\,mm^3$ boolean assembly clash} across all mating interfaces.
+
+Two closed-loop CAD refinements were driven directly by Phase~2 3D CFD feedback:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{True Helical KKK K26 Inducer:} Initial 3D \texttt{SU2} runs exposed deep inducer leading-edge stall in a preliminary 4-station impeller loft. Upgrading \texttt{build\_centrifugal\_impeller()} to a 7-station integrated meridional wrap starting at exact zero-incidence helical lead $\mathrm{d}\theta/\mathrm{d}m|_{\text{in}} = -\omega/C_{1x} = -91.6\text{ rad/m}$ ($64.7^\circ$ tip, $57.3^\circ$ RMS, $31.7^\circ$ hub) blending into $25^\circ$ exit backsweep ($~62^\circ$ total wrap) increased 3D mass flow by +50\%.
+  \item \textbf{Sealed Combustor Annulus Exit:} Initial 3D \texttt{OpenFOAM} runs revealed cold cooling air bypassing the open rear annulus. Sealing both inner ($r = 13.0..21.9\,mm$) and outer ($r = 47.0..53.7\,mm$) cooling annuli against the NGV mounting flanges forces 100\% of compressor discharge air through the 144 liner holes into the NGV throat ($r = 22.25..33.0\,mm$).
+\end{itemize}
+
+\section{SI-Meter Conformal Meshing (\texttt{Gmsh 5.0})}
+
+All STEP exports are scaled from millimeters to SI meters in \texttt{Gmsh 5.0.0} with named physical groups, HXT 3D Delaunay meshing, and zero inverted tetrahedra (\autoref{tab:meshes}). For rotating turbomachinery domains, periodic cut faces are sorted by $(z_{\text{com}}, r_{\text{com}})$ and paired via \texttt{gmsh.model.mesh.setPeriodic()} to guarantee exact 1-to-1 conformal rotational periodicity for \texttt{SU2} \texttt{MARKER\_PERIODIC}.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Verified SI-meter \texttt{Gmsh 5.0.0} meshes for Phase~2 remote 3D solvers (zero inverted elements across all meshes).}
+\label{tab:meshes}
+\begin{tabularx}{\textwidth}{l l r r Y}
+\toprule
+\textbf{Mesh File} & \textbf{Solver} & \textbf{Tets} & \textbf{Mean SICN} & \textbf{Key Physical Groups / Quality} \\
+\midrule
+\texttt{turbine\_wheel.inp} & CalculiX & 33,329 & 0.593 & \texttt{DOMAIN}, \texttt{FIXED\_BORE}, \texttt{FREE\_WALL} ($C3D4$) \\
+\texttt{shaft\_v2.msh} & Elmer & 2,726 & 0.781 & \texttt{DOMAIN}, \texttt{BOUNDARY} (v2.2, min 0.251) \\
+\texttt{fluid\_impeller\_60deg.su2} & SU2 v8.1 & 31,323 & 0.797 & Conformal 1:1 \texttt{PERIODIC\_1/2} (991 tris), \texttt{SHROUD} \\
+\texttt{fluid\_turbine\_rotor.su2} & SU2 v8.1 & 19,444 & 0.786 & Conformal 1:1 \texttt{PERIODIC\_1/2} (884 tris), \texttt{SHROUD} \\
+\texttt{fluid\_combustor\_60deg\_v2.msh} & OpenFOAM & 59,656 & 0.776 & Sealed NGV exit, 23,227-cell \texttt{primaryZone} \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,64 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black,
+  pdftitle={Coupled Aero-Thermo-Mechanical Modeling and 3D CFD/FEA Verification of a KJ-66 Micro-Turbojet},
+  pdfauthor={KJ-66 Modeling Pipeline}
+}
+
+\newcommand{\calloutbox}[2]{%
+  \noindent\fcolorbox{blue!40!black}{gray!5}{%
+    \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+      \textbf{\textcolor{blue!40!black}{#1}}\\[0.35em]#2%
+    }%
+  }%
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{%
+  \textbf{Coupled Aero-Thermo-Mechanical Modeling and Cloud 3D CFD/FEA Verification of a KJ-66 Class Micro-Turbojet}\\[0.5em]
+  \large Open-Source Reproducible Pipeline from 0D Brayton Cycle and Parametric CAD to GCP Spot 3D Solvers
+}
+\author{KJ-66 Engineering Modeling Pipeline}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report documents an end-to-end, physics-verified, open-source modeling pipeline for the classic 75\,N-class KJ-66 micro-turbojet operating at sea-level static ISA conditions (117,000\,RPM, OPR = 2.2:1, 0.22\,kg/s). Built around a strict SI Pydantic v2 data contract, the workflow couples 0D thermodynamic cycle matching (\texttt{OpenMDAO} + \texttt{om-pycycle} CEA cross-checked with \texttt{CoolProp}/\texttt{Cantera}), 1D centrifugal compressor and axial turbine meanline sizing, two-zone \texttt{Cantera} combustor kinetics, \texttt{ROSS} Timoshenko rotordynamics, parametric \texttt{build123d} Algebra-Mode CAD (15 valid single-solid parts, 240.0\,mm length, 1,108\,g dry mass, $0.0\,mm^3$ assembly clash), and \texttt{Gmsh} SI-meter conformal periodic meshing. Phase~2 remote 3D multiphysics verification was executed on Google Cloud Platform (GCP) Spot VMs across all four open-source Linux solvers---\texttt{CalculiX}, \texttt{Elmer FEM}, \texttt{SU2 v8.1}, and \texttt{OpenFOAM 2406}---for a total cloud compute cost under \$0.40 under mandatory 4-layer auto-kill safeguards. Every solver result is audited against mass conservation, second-law bounds, and first-principles hardware sizing without artificial tuning.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{chapters/01_introduction}
+\input{chapters/02_phase1_physics}
+\input{chapters/03_cad_meshing}
+\input{chapters/04_phase2_cloud_cfd_fea}
+\input{chapters/05_conclusions}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

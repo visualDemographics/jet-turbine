@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kj66"
+version = "0.1.0"
+description = "Modular open-source KJ-66 micro-turbojet aero-thermo-mechanical modeling pipeline"
+readme = "literature/README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "openmdao",
+    "om-pycycle",
+    "cantera",
+    "CoolProp",
+    "ross-rotordynamics",
+    "build123d",
+    "gmsh",
+    "pydantic>=2.0",
+    "pyyaml",
+    "numpy>=2.1,<2.4",
+    "scipy",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ocp-viewer"]
+
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["kj66*", "adapters*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

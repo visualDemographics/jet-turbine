@@ -1,0 +1,44 @@
+# Docker Compose stack for KJ-66 Phase 2 remote Linux/amd64 3D solvers
+# Mounted on GCP Spot VM at /work (containing phase2_decks/, mesh/, results/)
+services:
+  calculix:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.calculix
+    working_dir: /work/phase2_decks/calculix
+    volumes:
+      - ./work:/work
+    environment:
+      - OMP_NUM_THREADS=${NPROCS:-32}
+    command: ["bash", "run_remote.sh"]
+
+  elmer:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.elmer
+    working_dir: /work/phase2_decks/elmer
+    volumes:
+      - ./work:/work
+    environment:
+      - NPROCS=${NPROCS:-16}
+    command: ["bash", "run_remote.sh"]
+
+  su2:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.su2
+    working_dir: /work/phase2_decks/su2
+    volumes:
+      - ./work:/work
+    environment:
+      - NPROCS=${NPROCS:-64}
+    command: ["bash", "run_remote.sh"]
+
+  openfoam:
+    image: opencfd/openfoam-default:2406
+    entrypoint: ["/bin/bash", "-lc"]
+    volumes:
+      - ./work:/work
+    environment:
+      - NPROCS=${NPROCS:-64}
+    command: ["source /usr/lib/openfoam/openfoam2406/etc/bashrc && cd /work/phase2_decks/openfoam && bash run_remote.sh"]

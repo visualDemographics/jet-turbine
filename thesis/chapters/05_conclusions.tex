@@ -1,0 +1,18 @@
+\chapter{Conclusions and Engineering Roadmap}
+\label{ch:conclusions}
+
+This work demonstrated a fully reproducible, open-source, aero-thermo-mechanical modeling pipeline for the KJ-66 75\,N micro-turbojet---spanning 0D real-gas cycle matching, 1D meanline sizing, \texttt{Cantera} kinetics, \texttt{ROSS} rotordynamics, clash-free parametric \texttt{build123d} CAD, conformal \texttt{Gmsh} meshing, and all four Phase~2 remote 3D Linux solvers on GCP Spot VMs for under \$0.40 total cloud spend.
+
+\section{Key Validated Hardware Findings}
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Cycle and Meanline Closure:} The 0D \texttt{pyCycle} CEA model matches KJ-66 literature targets (75.34\,N thrust, 883.8\,K EGT, 248.4\,ml/min Jet-A) to machine-precision conservation ($< 10^{-15}$) and agrees with \texttt{CoolProp}/\texttt{Cantera} within 1.06\%.
+  \item \textbf{Hot-Section Mechanical Sizing:} 3D \texttt{CalculiX} FEA validates bulk blade-root centrifugal stress (268.8\,MPa vs.\ 253.9\,MPa 1D meanline) and establishes 0.334\,mm radial tip growth at 117,000\,RPM / 910\,K, requiring \textbf{$\ge  0.45--0.50\,mm$ cold shroud clearance} and R1.5--2.0\,mm cast blade-root fillets.
+  \item \textbf{Rotordynamic Margin:} \texttt{ROSS} (70.0/78.4/143.6\,kRPM, 22.8\% margin) and 3D \texttt{Elmer FEM} bare-shaft modal (167.3/333.9\,kRPM) confirm safe operation at 117,000\,RPM.
+  \item \textbf{Combustor Mixing and Pattern Factor:} Sealed-annulus 3D \texttt{OpenFOAM} RANS achieves 0.0028\% mass conservation and a textbook \textbf{0.208 exit pattern factor} across the 144 blueprint liner holes.
+\end{enumerate}
+
+\section{Next-Phase High-Resolution Roadmap (Run 2b / CHT)}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Boundary-Layer Prism Meshes (Run 2b):} Extrude $y^+ \approx 1\text{--}5$ prism layers on the helical impeller and \texttt{ParaBlade}-refined axial turbine passages to eliminate coarse-tet viscous blockage and close the 3D-to-0D \texttt{ComponentMaps} feedback loop.
+  \item \textbf{Local Hole Refinement and Multi-Species Reacting CHT:} Refine the 1.5--2.0\,mm combustor primary holes to lc = 0.25\,mm and couple \texttt{reactingFoam} gas temperatures to Inconel~600 liner wall conduction/radiation.
+\end{itemize}

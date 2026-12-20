@@ -1,0 +1,18 @@
+\contentsline {chapter}{\numberline {1}Introduction and System Architecture}{2}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Baseline Engine Specification}{2}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Non-Negotiable Verification Architecture}{3}{section.1.2}%
+\contentsline {chapter}{\numberline {2}Phase 1: 0D/1D Physics, Kinetics, and Rotordynamics}{4}{chapter.2}%
+\contentsline {section}{\numberline {2.1}0D Thermodynamic Cycle Matching}{4}{section.2.1}%
+\contentsline {section}{\numberline {2.2}1D Meanline Turbomachinery and Mechanical Screen}{5}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Combustor Kinetics and Rotordynamics}{5}{section.2.3}%
+\contentsline {chapter}{\numberline {3}Phase 1.5: Parametric CAD and Conformal Meshing}{7}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Blueprint-Anchored Parametric CAD (\texttt {build123d})}{7}{section.3.1}%
+\contentsline {section}{\numberline {3.2}SI-Meter Conformal Meshing (\texttt {Gmsh 5.0})}{7}{section.3.2}%
+\contentsline {chapter}{\numberline {4}Phase 2: GCP Spot 3D CFD and FEA Verification}{9}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Cloud Execution Architecture and 4-Layer Safeguards}{9}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Run 1: Structural FEA (\texttt {CalculiX}) and 3D Modal (\texttt {Elmer FEM})}{9}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Run 2a: 3D Turbomachinery RANS (\texttt {SU2 v8.1})}{9}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Run 3: 3D Annular Combustor (\texttt {OpenFOAM 2406})}{10}{section.4.4}%
+\contentsline {chapter}{\numberline {5}Conclusions and Engineering Roadmap}{11}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Key Validated Hardware Findings}{11}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Next-Phase High-Resolution Roadmap (Run 2b / CHT)}{11}{section.5.2}%
