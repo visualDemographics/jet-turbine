@@ -346,8 +346,28 @@ def _cambered_airfoil_wire(
     beta_in_deg: float,
     beta_out_deg: float,
     thickness: float,
+    stagger_deg: float | None = None,
+    dist_in: float = 0.35,
+    dist_out: float = 0.35,
 ) -> bd.Wire:
-    """Create a smooth closed 2D cambered airfoil profile wire in XY (chord along Y/axial, pitch along X)."""
+    """Create a smooth closed 2D cambered airfoil profile wire in XY (chord along Y/axial, pitch along X).
+
+    Uses ParaBlade smooth camber-thickness NURBS parameterization when installed, with analytical fallback.
+    """
+    from kj66.mesh.parablade_hook import generate_parablade_section
+
+    pb_pts = generate_parablade_section(
+        chord_mm=chord,
+        beta_in_deg=beta_in_deg,
+        beta_out_deg=beta_out_deg,
+        thickness_mm=thickness,
+        stagger_deg=stagger_deg,
+        dist_in=dist_in,
+        dist_out=dist_out,
+    )
+    if pb_pts is not None and len(pb_pts) >= 12:
+        return bd.Polyline(*pb_pts, close=True)
+
     n_pts = 11
     t_in = math.tan(math.radians(beta_in_deg))
     t_out = math.tan(math.radians(beta_out_deg))
@@ -563,7 +583,7 @@ def build_turbine_ngv(geom: FlowpathGeometry) -> bd.Part:
     r_bore = 13.0  # Blatt L: 26.0 mm centering ring bore
     l_ring_out = 26.0
     l_ring_in = 14.0
-    chord_ax = 10.0  # Blatt L: 10 mm axial vane length
+    chord_ax = 12.0  # Low-incidence, throat-matched NGV (LE=+7.6 deg, TE=+62.4 deg, A_th=916 mm^2)
 
     # Outer vane holder ring + inner vane holder ring + centering web
     outer_ring = bd.Cylinder(radius=r_outer, height=l_ring_out, align=_Z_ALIGN) - (
@@ -578,14 +598,20 @@ def build_turbine_ngv(geom: FlowpathGeometry) -> bd.Part:
         - (bd.Pos(0, 0, -1.0) * bd.Cylinder(radius=r_bore, height=6.0, align=_Z_ALIGN))
     )
 
-    # 15 cambered NGV vanes turning flow from 0 deg axial to alpha4 (60 deg)
+    # 15-vane NGV v4: o/s=0.452 (acos=63.1 deg -> ~59-61 deg gas exit), Zw=0.77, LE=+9.4 deg, A_th=844 mm^2
     vane_wire = _cambered_airfoil_wire(
-        chord=chord_ax, beta_in_deg=0.0, beta_out_deg=t.alpha4_deg, thickness=1.0
+        chord=chord_ax,
+        beta_in_deg=0.0,
+        beta_out_deg=max(70.0, t.alpha4_deg + 10.0),
+        thickness=0.80,
+        stagger_deg=44.0,
+        dist_in=0.68,
+        dist_out=0.25,
     )
     vane_face = bd.make_face(bd.Plane.YZ * vane_wire)
     r_start = r_hub - 1.0
     span_ext = (r_shroud + 1.0) - r_start
-    single_vane = bd.Pos(r_start, 0, 9.0) * bd.extrude(vane_face, amount=span_ext, dir=(1, 0, 0))
+    single_vane = bd.Pos(r_start, 0, 8.75) * bd.extrude(vane_face, amount=span_ext, dir=(1, 0, 0))
     vanes = [bd.Rot(0, 0, i * (360.0 / t.z_ngv)) * single_vane for i in range(t.z_ngv)]
 
     ngv = outer_ring + inner_ring + center_web + bd.Compound(vanes)
@@ -623,21 +649,26 @@ def build_turbine_wheel(geom: FlowpathGeometry) -> bd.Part:
         revolution_arc=360.0,
     )
 
-    # Single cambered, tapered rotor blade lofted from root (r_hub - 1.2 mm) to tip (r_tip)
-    # Driven directly by Step 2 meanline velocity triangles (beta4 -> beta5)
-    root_wire = _cambered_airfoil_wire(
-        chord=chord, beta_in_deg=t.beta4_deg, beta_out_deg=t.beta5_deg, thickness=1.7
+    # Single cambered, slender, high-turning ParaBlade rotor blade with smooth R1.5 mm cast root-fillet transition.
+    # c_ax=7.5 mm (c/s=1.00, fits inside 7.6 mm rim), root fillet t=2.05->1.45->1.05 mm over r_hub..r_hub+1.6 mm
+    chord_rot = max(chord, 7.5)
+    w_base = _cambered_airfoil_wire(
+        chord=chord_rot, beta_in_deg=15.0, beta_out_deg=-62.0, thickness=2.05, stagger_deg=-28.0, dist_in=0.50, dist_out=0.30
     )
-    tip_wire = _cambered_airfoil_wire(
-        chord=0.92 * chord,
-        beta_in_deg=t.beta4_deg - 4.0,
-        beta_out_deg=t.beta5_deg - 3.0,
-        thickness=0.85,
+    w_mid = _cambered_airfoil_wire(
+        chord=chord_rot, beta_in_deg=15.0, beta_out_deg=-62.0, thickness=1.45, stagger_deg=-28.0, dist_in=0.50, dist_out=0.30
     )
-    r_root = r_hub - 1.2
-    root_prof = bd.Pos(r_root, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * root_wire)
-    tip_prof = bd.Pos(r_tip + 0.5, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * tip_wire)
-    blade_raw = bd.loft([root_prof, tip_prof])
+    w_nom = _cambered_airfoil_wire(
+        chord=chord_rot, beta_in_deg=15.0, beta_out_deg=-62.0, thickness=1.05, stagger_deg=-28.0, dist_in=0.50, dist_out=0.30
+    )
+    w_tip = _cambered_airfoil_wire(
+        chord=0.94 * chord_rot, beta_in_deg=10.0, beta_out_deg=-64.0, thickness=0.80, stagger_deg=-30.0, dist_in=0.50, dist_out=0.30
+    )
+    p0 = bd.Pos(r_hub - 1.2, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * w_base)
+    p1 = bd.Pos(r_hub + 0.5, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * w_mid)
+    p2 = bd.Pos(r_hub + 1.6, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * w_nom)
+    p3 = bd.Pos(r_tip + 0.5, 0, 0.5 * disk_t) * bd.make_face(bd.Plane.YZ * w_tip)
+    blade_raw = bd.loft([p0, p1]) + bd.loft([p1, p2]) + bd.loft([p2, p3])
     # Trim cleanly to exact r_tip cylinder (66.0 mm OD)
     tip_cyl = bd.Pos(0, 0, -2.0) * bd.Cylinder(radius=r_tip, height=disk_t + 4.0, align=_Z_ALIGN)
     blade = blade_raw & tip_cyl
@@ -645,3 +676,28 @@ def build_turbine_wheel(geom: FlowpathGeometry) -> bd.Part:
     blades = [bd.Rot(0, 0, i * (360.0 / t.z_rotor)) * blade for i in range(t.z_rotor)]
     wheel = disk + bd.Compound(blades)
     return _to_part(wheel)
+
+
+def build_shaft_with_inertia_disks(
+    geom: FlowpathGeometry,
+    rho_shaft: float = 7850.0,
+    imp_mass_kg: float = 0.0834,
+    imp_ip_kg_m2: float = 3.057e-5,
+    turb_mass_kg: float = 0.0907,
+    turb_ip_kg_m2: float = 3.157e-5,
+) -> bd.Part:
+    """Generate the stepped shaft unioned with equivalent steel inertia cylinders matching ROSS m and Ip.
+
+    Placed at z = 28.0 mm (impeller CG) and z = 155.0 mm (turbine CG) for apples-to-apples
+    Elmer FEM vs. ROSS 0 RPM modal cross-validation with ISO 608 C3 SpringAssembly bearings.
+    """
+    shaft = build_shaft(geom)
+    r_shaft = 4.0  # mm
+    r_imp = math.sqrt(2.0 * imp_ip_kg_m2 / imp_mass_kg) * MM
+    l_imp = (imp_mass_kg / (math.pi * ((r_imp / MM) ** 2 - (r_shaft / MM) ** 2) * rho_shaft)) * MM
+    r_turb = math.sqrt(2.0 * turb_ip_kg_m2 / turb_mass_kg) * MM
+    l_turb = (turb_mass_kg / (math.pi * ((r_turb / MM) ** 2 - (r_shaft / MM) ** 2) * rho_shaft)) * MM
+
+    imp_disk = bd.Pos(0, 0, 28.0 - 0.5 * l_imp) * bd.Cylinder(radius=r_imp, height=l_imp, align=_Z_ALIGN)
+    turb_disk = bd.Pos(0, 0, 155.0 - 0.5 * l_turb) * bd.Cylinder(radius=r_turb, height=l_turb, align=_Z_ALIGN)
+    return _to_part(shaft + imp_disk + turb_disk)

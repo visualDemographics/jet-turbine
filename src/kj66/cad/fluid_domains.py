@@ -106,7 +106,8 @@ def build_fluid_ngv_sector(
         revolution_arc=sector_deg,
     )
     ngv_part = ngv if ngv is not None else build_turbine_ngv(geom)
-    ngv_rot = bd.Rot(0, 0, 0.5 * sector_deg) * ngv_part
+    # 0.15 * sector_deg gives symmetric 3-face PERIODIC_1/PERIODIC_2 cuts for 1-to-1 conformal Gmsh setPeriodic
+    ngv_rot = bd.Rot(0, 0, 0.15 * sector_deg) * ngv_part
     return _largest_solid(env - ngv_rot)
 
 
@@ -135,6 +136,27 @@ def build_fluid_turbine_rotor_sector(
     wh = wheel if wheel is not None else build_turbine_wheel(geom)
     # 0.65 * sector_deg centers the cambered blade cleanly between theta=0 and theta=sector_deg
     # so both PERIODIC_1 and PERIODIC_2 remain single unsplit planar faces for conformal Gmsh periodicity
+    wh_rot = bd.Rot(0, 0, 0.65 * sector_deg) * wh
+    return _largest_solid(env - wh_rot)
+
+
+def build_fluid_turbine_rotor_shrouded_sector(
+    geom: FlowpathGeometry,
+    wheel: bd.Part | None = None,
+) -> bd.Part:
+    """Zero-clearance shrouded rotor sector (r_shroud = r_tip = 33.0 mm) for V&V rothalpy verification."""
+    t = geom.turbine
+    sector_deg = 360.0 / t.z_rotor
+    r_hub = t.r_hub_m * MM
+    r_shroud = t.r_tip_m * MM  # 33.0 mm exact tip radius -> 0.0 mm clearance
+    disk_t = t.disk_thickness_m * MM
+    pts = [(r_hub, -6.0), (r_shroud, -6.0), (r_shroud, disk_t + 8.0), (r_hub, disk_t + 8.0)]
+    env = bd.revolve(
+        bd.make_face(bd.Plane.XZ * bd.Polyline(*pts, close=True)),
+        axis=bd.Axis.Z,
+        revolution_arc=sector_deg,
+    )
+    wh = wheel if wheel is not None else build_turbine_wheel(geom)
     wh_rot = bd.Rot(0, 0, 0.65 * sector_deg) * wh
     return _largest_solid(env - wh_rot)
 

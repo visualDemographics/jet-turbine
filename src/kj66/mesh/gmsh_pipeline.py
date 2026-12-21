@@ -83,16 +83,21 @@ def _classify_fluid_sector_surfaces(
                 continue
 
         # Azimuthal periodic planes: theta = 0 (y == 0) and theta = sector_angle_deg
+        # Check exact normal alignment + tight plane distance so nearby airfoil facets are never misclassified
         r_c = math.hypot(cx, cy)
+        p_tol = max(1e-6, 1e-3 * r_max) if r_max > 0.0 else z_tol
         if r_c > 1e-6:
-            if abs(ymin) < z_tol and abs(ymax) < z_tol and cx > 0.0:
+            b_lo, b_hi = gmsh.model.getParametrizationBounds(dim, tag)
+            nx_s, ny_s, nz_s = gmsh.model.getNormal(tag, [0.5 * (b_lo[0] + b_hi[0]), 0.5 * (b_lo[1] + b_hi[1])])
+            if abs(ny_s) > 0.999 and abs(cy) < p_tol and cx > 0.0:
                 groups["PERIODIC_1"].append(tag)
                 continue
             theta_c = math.atan2(cy, cx)
             if theta_c < 0.0:
                 theta_c += 2.0 * math.pi
             dist_c = abs(-math.sin(ang_rad) * cx + math.cos(ang_rad) * cy)
-            if dist_c < z_tol and abs(theta_c - ang_rad) < ang_tol:
+            n_align = abs(-math.sin(ang_rad) * nx_s + math.cos(ang_rad) * ny_s)
+            if n_align > 0.999 and dist_c < p_tol and abs(theta_c - ang_rad) < ang_tol:
                 groups["PERIODIC_2"].append(tag)
                 continue
 
@@ -172,6 +177,15 @@ def mesh_step_file(
     boundary_mode: str = "generic",
     sector_angle_deg: float = 60.0,
     tag_shroud: bool = False,
+    wall_refinement: bool = False,
+    lc_wall_mm: float = 0.16,
+    bl_dist_max_mm: float = 1.5,
+    prism_bl: bool = False,
+    bl_first_layer_mm: float = 0.02,
+    bl_ratio: float = 1.2,
+    bl_layers: int = 8,
+    element_order: int = 1,
+    hole_refine_z_mm: list[tuple[float, float, float, float]] | None = None,
     export_su2: bool = False,
     export_msh_v2: bool = False,
     export_inp: bool = False,
@@ -218,6 +232,7 @@ def mesh_step_file(
         physical_names.append("DOMAIN")
 
         # Physical boundary surface groups
+        wall_tags_for_bl: list[int] = []
         if boundary_mode in ("fluid_sector", "radial_fluid_sector"):
             bc_groups = _classify_fluid_sector_surfaces(
                 surfaces,
@@ -231,6 +246,7 @@ def mesh_step_file(
                 if tags:
                     gmsh.model.addPhysicalGroup(2, tags, name=gname)
                     physical_names.append(gname)
+            wall_tags_for_bl = list(bc_groups.get("WALL", [])) + list(bc_groups.get("SHROUD", []))
             # Enforce exact 1-to-1 conformal rotational periodic mesh for SU2 MARKER_PERIODIC
             if (
                 export_su2
@@ -258,21 +274,84 @@ def mesh_step_file(
             gmsh.model.addPhysicalGroup(2, surf_tags, name="BOUNDARY")
             physical_names.append("BOUNDARY")
 
-        gmsh.option.setNumber("Mesh.CharacteristicLengthMin", lc_min_mm * scale)
+        gmsh.option.setNumber("Mesh.CharacteristicLengthMin", min(lc_min_mm, lc_wall_mm if wall_refinement else lc_min_mm) * scale)
         gmsh.option.setNumber("Mesh.CharacteristicLengthMax", lc_max_mm * scale)
-        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 10)
+        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 12 if wall_refinement else 10)
+        bg_fields: list[int] = []
+        if prism_bl and wall_tags_for_bl:
+            f_bl = gmsh.model.mesh.field.add("BoundaryLayer")
+            gmsh.model.mesh.field.setNumbers(f_bl, "SurfacesList", wall_tags_for_bl)
+            gmsh.model.mesh.field.setNumber(f_bl, "Size", bl_first_layer_mm * scale)
+            gmsh.model.mesh.field.setNumber(f_bl, "Ratio", bl_ratio)
+            gmsh.model.mesh.field.setNumber(f_bl, "NbLayers", bl_layers)
+            bl_thick = bl_first_layer_mm * ((bl_ratio**bl_layers - 1.0) / max(bl_ratio - 1.0, 1e-3))
+            gmsh.model.mesh.field.setNumber(f_bl, "Thickness", bl_thick * scale)
+            gmsh.model.mesh.field.setAsBoundaryLayer(f_bl)
+        if wall_refinement and wall_tags_for_bl:
+            f_dist = gmsh.model.mesh.field.add("Distance")
+            gmsh.model.mesh.field.setNumbers(f_dist, "SurfacesList", wall_tags_for_bl)
+            gmsh.model.mesh.field.setNumber(f_dist, "Sampling", 30)
+            f_thresh = gmsh.model.mesh.field.add("Threshold")
+            gmsh.model.mesh.field.setNumber(f_thresh, "InField", f_dist)
+            gmsh.model.mesh.field.setNumber(f_thresh, "SizeMin", lc_wall_mm * scale)
+            gmsh.model.mesh.field.setNumber(f_thresh, "SizeMax", lc_max_mm * scale)
+            gmsh.model.mesh.field.setNumber(f_thresh, "DistMin", 0.25 * bl_dist_max_mm * scale)
+            gmsh.model.mesh.field.setNumber(f_thresh, "DistMax", bl_dist_max_mm * scale)
+            bg_fields.append(f_thresh)
+        if hole_refine_z_mm:
+            # Native Gmsh Distance + Threshold on the exact small cylindrical liner-port faces
+            hole_surfs: list[int] = []
+            for dim_s, tag_s in surfaces:
+                cx_s, cy_s, cz_s = gmsh.model.occ.getCenterOfMass(dim_s, tag_s)
+                r_s = math.hypot(cx_s, cy_s)
+                x0, y0, z0, x1, y1, z1 = gmsh.model.occ.getBoundingBox(dim_s, tag_s)
+                diag = math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2)
+                if diag > 12.0 * scale:
+                    continue
+                for r_c_mm, dr_mm, z_lo_mm, z_hi_mm in hole_refine_z_mm:
+                    if abs(r_s - r_c_mm * scale) <= dr_mm * scale and (z_lo_mm * scale) <= cz_s <= (z_hi_mm * scale):
+                        hole_surfs.append(tag_s)
+                        break
+            if hole_surfs:
+                f_hd = gmsh.model.mesh.field.add("Distance")
+                gmsh.model.mesh.field.setNumbers(f_hd, "SurfacesList", hole_surfs)
+                gmsh.model.mesh.field.setNumber(f_hd, "Sampling", 20)
+                f_ht = gmsh.model.mesh.field.add("Threshold")
+                gmsh.model.mesh.field.setNumber(f_ht, "InField", f_hd)
+                gmsh.model.mesh.field.setNumber(f_ht, "SizeMin", lc_wall_mm * scale)
+                gmsh.model.mesh.field.setNumber(f_ht, "SizeMax", lc_max_mm * scale)
+                gmsh.model.mesh.field.setNumber(f_ht, "DistMin", 0.5 * scale)
+                gmsh.model.mesh.field.setNumber(f_ht, "DistMax", 3.5 * scale)
+                bg_fields.append(f_ht)
+        if len(bg_fields) == 1:
+            gmsh.model.mesh.field.setAsBackgroundMesh(bg_fields[0])
+            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
+        elif len(bg_fields) > 1:
+            f_min = gmsh.model.mesh.field.add("Min")
+            gmsh.model.mesh.field.setNumbers(f_min, "FieldsList", bg_fields)
+            gmsh.model.mesh.field.setAsBackgroundMesh(f_min)
+            gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0)
+            gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0)
         gmsh.option.setNumber("Mesh.Algorithm", 6)  # Frontal-Delaunay 2D
-        gmsh.option.setNumber("Mesh.Algorithm3D", 10)  # HXT robust 3D Delaunay
+        gmsh.option.setNumber("Mesh.Algorithm3D", 1 if prism_bl else 10)  # Delaunay for prism BL, HXT for pure tet
         gmsh.option.setNumber("Mesh.Optimize", 1)
 
         gmsh.model.mesh.generate(3)
 
-        node_tags, _, _ = gmsh.model.mesh.getNodes()
         tet_tags, _ = gmsh.model.mesh.getElementsByType(4)  # 4-node tetrahedron
         if len(tet_tags) == 0:
             raise RuntimeError(f"Gmsh generated 0 tetrahedra for {part_name}")
-
         qualities = np.asarray(gmsh.model.mesh.getElementQualities(tet_tags, "minSICN"), dtype=float)
+        if float(np.min(qualities)) < 0.15 and not prism_bl:
+            gmsh.model.mesh.optimize("Netgen")
+            tet_tags, _ = gmsh.model.mesh.getElementsByType(4)
+            qualities = np.asarray(gmsh.model.mesh.getElementQualities(tet_tags, "minSICN"), dtype=float)
+        if element_order == 2:
+            gmsh.model.mesh.setOrder(2)
+            gmsh.model.mesh.optimize("HighOrder")
+
+        node_tags, _, _ = gmsh.model.mesh.getNodes()
         min_sicn = float(np.min(qualities))
         mean_sicn = float(np.mean(qualities))
         num_inv = int(np.sum(qualities <= 0.0))

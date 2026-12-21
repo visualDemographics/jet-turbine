@@ -12,7 +12,8 @@
 \contentsline {section}{\numberline {4.1}Cloud Execution Architecture and 4-Layer Safeguards}{9}{section.4.1}%
 \contentsline {section}{\numberline {4.2}Run 1: Structural FEA (\texttt {CalculiX}) and 3D Modal (\texttt {Elmer FEM})}{9}{section.4.2}%
 \contentsline {section}{\numberline {4.3}Run 2a: 3D Turbomachinery RANS (\texttt {SU2 v8.1})}{9}{section.4.3}%
-\contentsline {section}{\numberline {4.4}Run 3: 3D Annular Combustor (\texttt {OpenFOAM 2406})}{10}{section.4.4}%
-\contentsline {chapter}{\numberline {5}Conclusions and Engineering Roadmap}{11}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Key Validated Hardware Findings}{11}{section.5.1}%
-\contentsline {section}{\numberline {5.2}Next-Phase High-Resolution Roadmap (Run 2b / CHT)}{11}{section.5.2}%
+\contentsline {section}{\numberline {4.4}Run 2b: High-Resolution Dual-RPM Speed-Line Sweep (\texttt {SU2 v8.1} + \texttt {ParaBlade})}{10}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Run 3: 3D Annular Combustor (\texttt {OpenFOAM 2406})}{11}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Conclusions and Engineering Roadmap}{12}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Key Validated Hardware Findings}{12}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Next-Phase High-Resolution Roadmap (Run 2b / CHT)}{12}{section.5.2}%

@@ -17,11 +17,11 @@ description: >-
   ```
 
 ## 2. Docker TeXLive Build (`texlive/texlive:latest-medium`)
-- Avoid relying on optional packages not present in `texlive:latest-medium` (e.g., `placeins`). Use built-in `\clearpage` or `[H]` (`\usepackage{float}`) to anchor critical tables and figures inside their intended sections.
-- Run a clean `pdflatex → bibtex → pdflatex → pdflatex` pass and confirm `0` undefined citations/references before declaring success.
+- Avoid relying on optional packages not present in `texlive:latest-medium` (e.g., `placeins`, `tcolorbox`, `cleveref`). Use pre-installed built-ins (`\clearpage`, `[H]` via `float`, `\fcolorbox` + `\parbox` for callout boxes, and `hyperref`'s `\autoref`) so `--docker` builds 100% offline and matches Overleaf cleanly.
+- Run a clean `pdflatex → bibtex → pdflatex → pdflatex` pass and confirm `0` undefined citations/references and `0` table overfull boxes before declaring success.
 
 ## 3. Mandatory Visual PDF Inspection
-- After every major layout or table/figure edit, render pages to PNG via `pdftoppm -png -r 150 main.pdf page` and visually inspect affected pages to verify:
+- After every major layout or table/figure edit, visually inspect rendered pages (via `pdftoppm -png -r 150 main.pdf page` or directly via `read_file` with `DocumentOptions: { ContentLayers: ["page_image"] }`) to verify:
   - No tables or figures drifted into the wrong subsection.
   - No clipped axes, overlapping labels, or overfull boxes.
   - All figure captions and table numbers match in-text references.

@@ -36,6 +36,21 @@ Sealed Combustor & OpenFOAM & $0.0028\%$ & $\text{PF}=0.208$, $\Delta P=14.6\%$ 
 \end{tabularx}
 \end{table}
 
+\section{Run 2b: High-Resolution Dual-RPM Speed-Line Sweep (\texttt{SU2 v8.1} + \texttt{ParaBlade})}
+
+To eliminate Run~2a's coarse-tet viscous blockage, we installed \texttt{ParaBlade 1.0} to generate smooth camber-thickness axial turbine airfoils, applied Gmsh anisotropic wall-refinement (318,262 tets helical impeller, 277,010 tets ParaBlade turbine; exact 1:1 conformal periodicity, zero inverted elements), and ran a 10-point dual-RPM (117,000 and 95,000\,RPM) sweep across 32 MPICH ranks on \texttt{n2-standard-64} Spot (ubuntu:20.04, shm\_size=16\,GB). \autoref{fig:su2_speedlines} shows the resulting 3D turbomachinery speed lines:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Helical Impeller (318k tets):} Wall refinement increased 3D mass flow by $3.8\times$ (0.032 $\rightarrow$ 0.122\,kg/s) and lifted isentropic efficiency $4.4\times$ (13.3\% $\rightarrow$ 58.2\%), producing a monotonic 117\,kRPM speed line straddling the KJ-66 design OPR (PR = 1.88 $\rightarrow$ 2.12 $\rightarrow$ 2.37 as $P_{s2}$ rises from 125 to 155\,kPa) and affinity-scaled 95\,kRPM points (PR = 1.56--1.71).
+  \item \textbf{ParaBlade Axial Turbine (277k tets):} 3D mass flow matched the KJ-66 design target (0.2176\,kg/s vs.\ 0.220\,kg/s, 1.1\% agreement; 2.95\% mass balance at $P_{s5} = 125\text{ kPa}$). At 95,000\,RPM, 2nd-order MUSCL Stage~2 converged cleanly with $\eta_{\text{is}} = 66.3\%$. At 117,000\,RPM ($U_{\text{mean}} = 338.5\text{ m/s}$), isolated-row $\alpha_4 = 60^\circ$ subsonic swirl fell below blade speed ($C_{\theta 4} < U$), driving negative Euler work and demonstrating the need for steeper NGV exit swirl ($\alpha_4 \approx 67\text{--}70^\circ$) or coupled NGV--rotor mixing-plane simulation.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/su2_speedlines.png}
+\caption{Run~2b 3D \texttt{SU2 v8.1} dual-RPM speed lines (117\,kRPM and 95\,kRPM) on wall-refined conformal meshes (318k-tet helical impeller and 277k-tet \texttt{ParaBlade} axial turbine).}
+\label{fig:su2_speedlines}
+\end{figure}
+
 \section{Run 3: 3D Annular Combustor (\texttt{OpenFOAM 2406})}
 
 Running \texttt{rhoSimpleFoam} with \texttt{RAS kOmegaSST}, prescribed sector mass flow (0.03612\,kg/s = 0.2167/6), and 22.60\,kW volumetric primary-zone heat release (23,227-cell \texttt{primaryZone} inside the liner) across 32 MPI ranks (1,500 iterations, 8m\,14s, ~\$0.06) achieved \textbf{0.0028\% mass conservation} (2.77e-5 relative error). Sealing the rear cooling annuli dropped the exit temperature pattern factor from 2.95 to a textbook \textbf{0.208} ($T_{t4,\text{mean}} = 718.3\text{ K}$, $T_{t4,\text{max}} = 787.7\text{ K}$, 69.4\,K spread; primary-zone core clipping at the 2,500\,K stability limit confirms stoichiometric temperatures matching \texttt{Cantera}'s $2345\text{ K}$).

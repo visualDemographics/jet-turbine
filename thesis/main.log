@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  20 DEC 2026 23:02
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  21 DEC 2026 15:04
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -608,7 +608,7 @@ Underfull \hbox (badness 10000) in alignment at lines 23--23
 [][][][][][][] 
  []
 
-<figures/cycle_sweeps.png, id=148, 794.97pt x 578.16pt>
+<figures/cycle_sweeps.png, id=153, 794.97pt x 578.16pt>
 File: figures/cycle_sweeps.png Graphic file (type png)
 <use figures/cycle_sweeps.png>
 Package pdftex.def Info: figures/cycle_sweeps.png  used on input line 28.
@@ -616,7 +616,7 @@ Package pdftex.def Info: figures/cycle_sweeps.png  used on input line 28.
 [4
 
 ]
-<figures/campbell_diagram.png, id=164, 867.24pt x 361.35pt>
+<figures/campbell_diagram.png, id=169, 867.24pt x 361.35pt>
 File: figures/campbell_diagram.png Graphic file (type png)
 <use figures/campbell_diagram.png>
 Package pdftex.def Info: figures/campbell_diagram.png  used on input line 45.
@@ -652,22 +652,28 @@ T1/lmr/m/n/10.95 , \T1/lmtt/m/n/10.95 MARKER_PERIODIC\T1/lmr/m/n/10.95 ,
 [9
 
 ]
-Overfull \hbox (17.79826pt too wide) in paragraph at lines 41--42
+<figures/su2_speedlines.png, id=205, 758.835pt x 303.534pt>
+File: figures/su2_speedlines.png Graphic file (type png)
+<use figures/su2_speedlines.png>
+Package pdftex.def Info: figures/su2_speedlines.png  used on input line 49.
+(pdftex.def)             Requested size: 451.71432pt x 180.68602pt.
+ [10]
+Overfull \hbox (17.79826pt too wide) in paragraph at lines 56--57
 \T1/lmr/m/n/10.95 Running \T1/lmtt/m/n/10.95 rhoSimpleFoam \T1/lmr/m/n/10.95 wi
 th \T1/lmtt/m/n/10.95 RAS kOmegaSST\T1/lmr/m/n/10.95 , pre-scribed sec-tor mass
  flow (0.03612kg/s = 0.2167/6),
  []
 
 ) (./chapters/05_conclusions.tex
-Underfull \hbox (badness 10000) in paragraph at lines 45--1
+Underfull \hbox (badness 10000) in paragraph at lines 60--1
 
  []
 
-[10]
+[11 <./figures/su2_speedlines.png>]
 Chapter 5.
-) (./main.bbl [11
+) (./main.bbl [12
 
-]) [12
+]) [13
 
 ] (./main.aux)
  ***********
@@ -675,13 +681,13 @@ LaTeX2e <2026-11-01>
 L3 programming layer <2026-11-26>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: C13A579E6DBDC9B8B63D61C66EA9730F;4977.
+(rerunfilecheck)             Checksum: 883319714F393AFF087188B11F5BE193;5425.
  ) 
 Here is how much of TeX's memory you used:
- 13376 strings out of 468022
- 211154 string characters out of 5424182
- 642009 words of memory out of 5000000
- 42472 multiletter control sequences out of 15000+600000
+ 13388 strings out of 468022
+ 211451 string characters out of 5424182
+ 642208 words of memory out of 5000000
+ 42481 multiletter control sequences out of 15000+600000
  710387 words of font info for 95 fonts, out of 8000000 for 9000
  430 hyphenation exceptions out of 8191
  74i,13n,79p,1372b,535s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -699,10 +705,10 @@ onts/type1/public/lm/lmsy8.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/
 public/lm/lmtk10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/
 lmtt10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symb
 ols/msbm10.pfb>
-Output written on main.pdf (14 pages, 621232 bytes).
+Output written on main.pdf (15 pages, 777881 bytes).
 PDF statistics:
- 310 PDF objects out of 1000 (max. 8388607)
- 253 compressed objects within 3 object streams
- 56 named destinations out of 1000 (max. 500000)
- 155 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 323 PDF objects out of 1000 (max. 8388607)
+ 263 compressed objects within 3 object streams
+ 59 named destinations out of 1000 (max. 500000)
+ 168 words of extra memory for PDF output out of 10000 (max. 10000000)
 

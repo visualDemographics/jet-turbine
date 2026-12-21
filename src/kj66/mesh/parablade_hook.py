@@ -77,3 +77,58 @@ def build_parablade_config(geom: FlowpathGeometry, row: str = "turbine_rotor") -
         leading_edge_radius_m=0.00040,
         trailing_edge_radius_m=0.00025,
     )
+
+
+def generate_parablade_section(
+    chord_mm: float,
+    beta_in_deg: float,
+    beta_out_deg: float,
+    thickness_mm: float,
+    n_pts: int = 37,
+    stagger_deg: float | None = None,
+    dist_in: float = 0.35,
+    dist_out: float = 0.35,
+) -> list[tuple[float, float]] | None:
+    """Generate smooth ParaBlade 2D airfoil coordinates (y_pitch_mm, z_axial_mm) centered at (0, 0).
+
+    Returns None if ParaBlade is not installed so callers can fall back cleanly.
+    """
+    try:
+        import numpy as np
+        from parablade.blade_2D_camber_thickness import Blade2DCamberThickness
+    except ImportError:
+        return None
+
+    t_ratio = max(0.06, min(0.28, thickness_mm / max(1.0, chord_mm)))
+    scale = t_ratio / 0.18
+    stagger = stagger_deg if stagger_deg is not None else 0.5 * (beta_in_deg + beta_out_deg)
+    sv = {
+        "stagger": np.array([stagger]),
+        "theta_in": np.array([beta_in_deg]),
+        "theta_out": np.array([beta_out_deg]),
+        "radius_in": np.array([0.055 * scale]),
+        "radius_out": np.array([0.030 * scale]),
+        "dist_in": np.array([dist_in]),
+        "dist_out": np.array([dist_out]),
+        "thickness_upper_1": np.array([0.085 * scale]),
+        "thickness_upper_2": np.array([0.105 * scale]),
+        "thickness_upper_3": np.array([0.095 * scale]),
+        "thickness_upper_4": np.array([0.075 * scale]),
+        "thickness_upper_5": np.array([0.052 * scale]),
+        "thickness_upper_6": np.array([0.032 * scale]),
+        "thickness_lower_1": np.array([0.068 * scale]),
+        "thickness_lower_2": np.array([0.078 * scale]),
+        "thickness_lower_3": np.array([0.068 * scale]),
+        "thickness_lower_4": np.array([0.052 * scale]),
+        "thickness_lower_5": np.array([0.038 * scale]),
+        "thickness_lower_6": np.array([0.028 * scale]),
+    }
+    blade = Blade2DCamberThickness(sv)
+    # Sample u in [0, 1) excluding duplicate endpoint so Polyline(close=True) is watertight
+    u = np.linspace(0.0, 1.0, n_pts, endpoint=False)
+    coords = np.real(blade.get_section_coordinates(u=u))
+    x_ax = coords[0] * chord_mm
+    y_pi = coords[1] * chord_mm
+    x_ax = x_ax - 0.5 * (float(np.min(x_ax)) + float(np.max(x_ax)))
+    y_pi = y_pi - 0.5 * (float(np.min(y_pi)) + float(np.max(y_pi)))
+    return [(float(yp), float(za)) for yp, za in zip(y_pi, x_ax)]

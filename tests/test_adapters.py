@@ -114,6 +114,7 @@ def test_gcp_spot_launcher_dry_run_safeguards() -> None:
         ("run0", "n2-standard-8", "1h"),
         ("run1", "n2-standard-32", "1h"),
         ("run2a", "n2-standard-64", "3h"),
+        ("run2b", "n2-standard-64", "3h"),
         ("run3", "n2-standard-64", "3h"),
     ]:
         out = subprocess.run(
@@ -130,3 +131,39 @@ def test_gcp_spot_launcher_dry_run_safeguards() -> None:
         assert f"--max-run-duration={expected_cap}" in out
         assert "sudo shutdown -h +" in out
         assert "trap cleanup" in out
+
+
+def test_su2_physics_gate_and_cycle_calibration(tmp_path: Path) -> None:
+    import yaml
+    from kj66.cycle.turbojet_cycle import calibrate_spec_from_maps, solve_design_point
+    from kj66.schemas import EngineSpec
+
+    csv_file = tmp_path / "su2_speedlines.csv"
+    csv_file.write_text(
+        "\n".join(
+            [
+                "tag,component,rpm,nc_frac,mdot_corr_kg_s,mass_rel_err,pr,eta_is",
+                "bad_mass,compressor,117000,1.0,0.03,0.11,1.79,0.13",
+                "bad_eta,turbine,117000,1.0,0.22,0.005,1.65,1.05",
+                "good_c,compressor,117000,1.0,0.215,0.008,2.24,0.742",
+                "good_t,turbine,117000,1.0,0.218,0.009,1.68,0.815",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    maps = SU2TurbomachineryAdapter().parse_results(tmp_path, enforce_physics_gate=True)
+    assert len(maps.compressor_lines) == 1 and len(maps.turbine_lines) == 1
+    assert abs(maps.compressor_lines[0].eta_is[0] - 0.742) < 1e-6
+    assert abs(maps.turbine_lines[0].eta_is[0] - 0.815) < 1e-6
+
+    spec = EngineSpec.model_validate(
+        yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "kj66_75n.yaml").read_text())
+    )
+    cal_spec = calibrate_spec_from_maps(spec, maps)
+    assert abs(cal_spec.components.eta_comp_is - 0.742) < 1e-6
+    assert abs(cal_spec.components.eta_turb_is - 0.815) < 1e-6
+
+    cal_res = solve_design_point(cal_spec, run_crosscheck=False)
+    assert cal_res.residuals.max_mass_rel_err < 1e-6
+    assert cal_res.residuals.shaft_power_rel_err < 1e-5

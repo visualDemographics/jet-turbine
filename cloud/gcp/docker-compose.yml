@@ -27,6 +27,7 @@ services:
     build:
       context: ./docker
       dockerfile: Dockerfile.su2
+    shm_size: "16gb"
     working_dir: /work/phase2_decks/su2
     volumes:
       - ./work:/work
@@ -36,6 +37,7 @@ services:
 
   openfoam:
     image: opencfd/openfoam-default:2406
+    shm_size: "16gb"
     entrypoint: ["/bin/bash", "-lc"]
     volumes:
       - ./work:/work

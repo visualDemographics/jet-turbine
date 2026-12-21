@@ -13,6 +13,7 @@ import openmdao.api as om
 import pycycle.api as pyc
 
 from kj66.schemas import (
+    ComponentMaps,
     ConservationResiduals,
     CycleResult,
     EngineSpec,
@@ -400,3 +401,28 @@ def solve_off_design_sweep(
         results.append(res)
 
     return results
+
+
+def calibrate_spec_from_maps(spec: EngineSpec, maps: ComponentMaps) -> EngineSpec:
+    """Return a deep-copied EngineSpec calibrated from physics-gated 3D CFD ComponentMaps.
+
+    Selects the speed line closest to design_rpm and interpolates peak-efficiency / design-flow
+    compressor and turbine isentropic efficiencies without mutating the input spec.
+    """
+    calibrated = spec.model_copy(deep=True)
+
+    if maps.compressor_lines:
+        c_line = min(maps.compressor_lines, key=lambda ln: abs(ln.rpm - spec.design_rpm))
+        best_idx = int(np.argmax(c_line.eta_is))
+        eta_c = float(c_line.eta_is[best_idx])
+        if 0.40 < eta_c < 0.96:
+            calibrated.components.eta_comp_is = eta_c
+
+    if maps.turbine_lines:
+        t_line = min(maps.turbine_lines, key=lambda ln: abs(ln.rpm - spec.design_rpm))
+        best_idx = int(np.argmax(t_line.eta_is))
+        eta_t = float(t_line.eta_is[best_idx])
+        if 0.40 < eta_t < 0.96:
+            calibrated.components.eta_turb_is = eta_t
+
+    return calibrated

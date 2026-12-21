@@ -6,8 +6,11 @@ description: Non-negotiable physics verification gates, CAD/CFD audit workflow, 
 
 ## 1. No Fake Physics & Strict Verification Gates
 - Never silently fudge efficiencies, correlations, or boundary conditions to make a test or solver pass.
-- Always check and report **mass conservation** (`|mdot_in - mdot_out| / mdot`) and **2nd-law bounds** (`0 < eta_is < 1`) before accepting or feeding 3D CFD results into `cycle/`.
-- Expose solver artifacts (e.g., thermal clamping stress, unused `.sif` keywords, inducer stall) explicitly in summaries.
+- Enforce **ASME V&V 20 / ERCOFTAC / AIAA G-077** convergence gates before accepting or feeding 3D CFD results into `cycle/`:
+  - **Mass conservation** (`|mdot_in - mdot_out| / mdot`): **`< 1.0%`** for engineering/preliminary CFD; **`< 0.1%`** for high-fidelity performance mapping.
+  - **Energy / Rothalpy & 2nd-law bounds**: `< 1%` energy/rothalpy drift and `0 < eta_is < 1` (reject 1st-order `MUSCL = NO` `ROTATING_FRAME` runs with artificial rothalpy creation).
+  - **Residuals & Flatness**: `3–5` orders of magnitude residual drop **plus** flat integral metrics (`eta_is`, PR, torque); never declare convergence from residuals alone.
+- Expose solver artifacts (e.g., thermal clamping stress, unused `.sif` keywords, inducer stall, 1st-order rothalpy drift) explicitly in summaries.
 
 ## 2. Pre-Launch Cloud Audit Gate
 - Before launching any new production GCP Spot stage (`run1`, `run2a`, `run3`), prepare meshes and decks locally, run a first-principles BC/mesh audit, and wait for explicit user approval before creating a VM.
