@@ -144,6 +144,38 @@ def _sanitize_calculix_inp(inp_path: Path) -> None:
             skip_block = False
         if not skip_block:
             out_lines.append(line)
+
+    # Extract FIXED_BORE nodes on front axial ring (z <= z_min + 5e-4 m) into BORE_Z0 for axial-free thermal expansion
+    node_z: dict[int, float] = {}
+    bore_ids: list[int] = []
+    mode = ""
+    for line in out_lines:
+        u = line.strip().upper()
+        if u.startswith("*NODE"):
+            mode = "NODE"
+            continue
+        if u.startswith("*NSET") and "FIXED_BORE" in u:
+            mode = "BORE"
+            continue
+        if u.startswith("*"):
+            mode = ""
+            continue
+        if mode == "NODE":
+            parts = [p.strip() for p in line.split(",")]
+            if len(parts) >= 4 and parts[0].isdigit():
+                node_z[int(parts[0])] = float(parts[3])
+        elif mode == "BORE":
+            for tok in line.replace(",", " ").split():
+                if tok.isdigit():
+                    bore_ids.append(int(tok))
+    if bore_ids and node_z:
+        z_min = min(node_z[n] for n in bore_ids if n in node_z)
+        bore_z0 = [n for n in bore_ids if n in node_z and node_z[n] <= z_min + 5.0e-4]
+        if bore_z0:
+            out_lines.append("*NSET, NSET=BORE_Z0")
+            for k in range(0, len(bore_z0), 10):
+                out_lines.append(", ".join(str(n) for n in bore_z0[k : k + 10]))
+
     inp_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
 
 

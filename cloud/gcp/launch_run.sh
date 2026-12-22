@@ -194,7 +194,7 @@ echo "[DOCKER] Ensuring Docker & Compose plugin are installed on ${VM}..."
 "${GCLOUD}" compute ssh "${VM}" \
   --project="${GCP_PROJECT}" \
   --zone="${GCP_ZONE}" \
-  --command="cp ~/kj66/work/mesh/*.su2 ~/kj66/work/phase2_decks/su2/ && cp ~/kj66/work/mesh/fluid_combustor_60deg_v2.msh ~/kj66/work/phase2_decks/openfoam/ && cp ~/kj66/work/mesh/turbine_wheel.inp ~/kj66/work/phase2_decks/calculix/ && cp ~/kj66/work/mesh/shaft_v2.msh ~/kj66/work/phase2_decks/elmer/"
+  --command="cp ~/kj66/work/mesh/*.su2 ~/kj66/work/phase2_decks/su2/ && cp ~/kj66/work/mesh/fluid_combustor*_v2.msh ~/kj66/work/phase2_decks/openfoam/ && cp ~/kj66/work/mesh/*.inp ~/kj66/work/phase2_decks/calculix/ && cp ~/kj66/work/mesh/shaft*_v2.msh ~/kj66/work/phase2_decks/elmer/"
 
 # Safeguard 4: Execute each solver milestone resumably & scp outputs back incrementally
 FAILED_SVCS=()

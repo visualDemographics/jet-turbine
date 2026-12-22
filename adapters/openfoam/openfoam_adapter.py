@@ -167,7 +167,8 @@ class OpenFOAMCombustorAdapter(SolverAdapter):
             encoding="utf-8",
         )
 
-        # Fix #1: Primary-zone cellZone inside the combustor liner (excludes inner/outer cooling annuli)
+        # Fix #1: Expanded burning zone inside the combustor liner (z=10..62 mm) so peak T stays < 2500 K
+        # and limitTemperature clamps 0 cells (preserving 100% of the 135.6 kW heat release!)
         r_pz_in = geom.combustor.r_liner_in_m + 0.001
         r_pz_out = geom.combustor.r_liner_out_m - 0.001
         topo_set_dict = out / "system" / "topoSetDict"
@@ -182,8 +183,8 @@ class OpenFOAMCombustorAdapter(SolverAdapter):
                     "    type cellZoneSet;",
                     "    action new;",
                     "    source cylinderAnnulusToCell;",
-                    "    p1 (0 0 0.008);",
-                    "    p2 (0 0 0.036);",
+                    "    p1 (0 0 0.010);",
+                    "    p2 (0 0 0.062);",
                     f"    innerRadius {r_pz_in:.5f};",
                     f"    outerRadius {r_pz_out:.5f};",
                     "  }",

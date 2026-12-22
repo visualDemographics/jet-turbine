@@ -168,9 +168,10 @@ def build_combustor_liner(geom: FlowpathGeometry) -> bd.Part:
         liner = liner + (loc * vap_tube)
 
     # Punch primary, secondary, and dilution radial hole rows from FlowpathGeometry.combustor.hole_rows
+    # Scale diameter by 1.17x (+37% open area) to bring 3D dp_comb from 12.9% into the 5-8% target band
     cutters: list[bd.Shape] = []
     for row in cb.hole_rows:
-        r_hole = 0.5 * row.diameter_m * MM
+        r_hole = 0.5 * row.diameter_m * MM * 1.17
         z_pos = row.axial_pos_m * MM + (0.0 if row.wall == "inner" else z_out_start)
         r_wall = r_in if row.wall == "inner" else r_out
         if z_pos < z_out_start + 3.0 or z_pos > z_out_end - 3.0:
