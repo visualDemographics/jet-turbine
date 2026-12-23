@@ -1,0 +1,109 @@
+\chapter{Theoretical Foundations and Engine Component Breakdown}
+\label{ch:theory}
+
+\section{Brayton Cycle and Turbomachinery Foundations}
+
+A single-spool micro-turbojet operates on an open Brayton thermodynamic cycle consisting of near-adiabatic compression ($2 \rightarrow 3$), constant-pressure heat addition ($3 \rightarrow 4$), work extraction across an axial turbine ($4 \rightarrow 5$) just sufficient to drive the compressor ($W_{\text{turb}}\eta_{\text{mech}} = W_{\text{comp}}$), and momentum acceleration through a convergent exhaust nozzle ($5 \rightarrow 9$). For sea-level static (SLS) operation ($V_0 = 0$), net thrust is governed directly by the nozzle exit momentum and pressure thrust:
+\begin{equation}
+  F_n = \dot{m}_9 V_9 + (P_{s9} - P_0) A_9, \qquad \text{TSFC} = \frac{\dot{m}_f}{F_n}.
+\end{equation}
+
+Work transfer in both rotating stages (centrifugal impeller and axial turbine) is governed by the \textbf{Euler turbomachinery equation}, relating specific total enthalpy change $\Delta h_t$ to blade peripheral speed $U = \omega r$ and absolute tangential velocity $C_\theta$:
+\begin{equation}
+  \Delta h_t = U_2 C_{\theta 2} - U_1 C_{\theta 1}, \qquad I = h_t - \omega r C_\theta = \text{const. (adiabatic rotating frame)},
+\end{equation}
+where $I$ is the \textbf{rothalpy}, conserved along streamlines in an adiabatic rotating blade passage without stationary-wall shear work. Across the unshrouded turbine rotor, viscous shear against the stationary casing ($U_{\text{wall,rel}} = -\omega r_{\text{tip}}$) introduces real tip-leakage windage that breaks strict global rothalpy conservation while the adiabatic rotating core ($5\text{--}90\%$ span) remains rothalpy-conserving.
+
+\subsection{ASME V\&V 20 / ERCOFTAC / AIAA G-077 Verification Standards}
+
+To prevent unverified 3D CFD or FEA artifacts from corrupting system-level cycle predictions, every Phase~2 simulation is audited against strict community verification gates:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Mass Conservation:} $|\dot{m}_{\text{in}} - \dot{m}_{\text{out}}|/\dot{m}_{\text{in}} < 1.0\%$ for engineering CFD and $< 0.1\%$ for high-fidelity performance mapping.
+  \item \textbf{Energy / Rothalpy \& Second-Law Bounds:} $< 1.0\%$ energy or core-span rothalpy drift and physically bounded isentropic efficiency ($0 < \eta_{\text{is}} < 1$).
+  \item \textbf{Residual Drop and Asymptotic Flatness:} $3\text{--}5$ orders of magnitude residual reduction \emph{combined with} $< 0.5\%$ drift in integral quantities ($\text{PR}$, $T_t$, torque, $\Delta P$) over the final iteration window.
+\end{itemize}
+
+\section{Complete KJ-66 Engine Architecture Overview}
+
+The KJ-66 packages the entire Brayton flowpath into a compact $\varnothing 111\text{ mm} \times 240\text{ mm}$ envelope with $1{,}108\text{ g}$ calculated dry mass across 15 zero-clash parametric solids. \autoref{fig:cad_overview} presents both the assembled architecture (with semi-transparent outer casing) and an exploded axial view tracing the working fluid from intake to exhaust, while \autoref{tab:component_breakdown} summarizes the material, station, key geometry, and primary engineering function of each subsystem.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cad_assembly_overview.png}
+\caption{Parametric \texttt{build123d} CAD overview of the KJ-66 micro-turbojet: (a) assembled engine architecture with transparent outer casing; (b) exploded core flowpath showing sequential axial packaging from centrifugal impeller to exhaust nozzle.}
+\label{fig:cad_overview}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{KJ-66 micro-turbojet component breakdown: materials, thermodynamic stations, key geometry, and primary technical functions.}
+\label{tab:component_breakdown}
+\begin{tabularx}{\textwidth}{l l c Y}
+\toprule
+\textbf{Component} & \textbf{Material} & \textbf{Station} & \textbf{Key Geometry \& Technical Function} \\
+\midrule
+Centrifugal Impeller & Al-2618 & $2 \rightarrow 2.5$ & $\varnothing 66\text{ mm}$ tip, $6+6$ helical splitter blades ($25^\circ$ backsweep); imparts $U_2=404\text{ m/s}$ kinetic/pressure head. \\
+Wedge Diffuser & Al-6061 & $2.5 \rightarrow 3$ & $15$ radial wedges + $36$ rear deswirl vanes; converts swirl kinetic energy into static pressure ($220.7\text{ kPa}$) and turns flow axial. \\
+Stepped Shaft & 4340 Steel & Spool & $165\text{ mm}$ length, $87\text{ mm}$ bearing span; transmits $21.5\text{ kW}$ at $117\text{ kRPM}$ with $22.8\%$ critical-speed margin. \\
+Combustor Liner & Inconel 600 & $3 \rightarrow 4$ & Reverse-flow annular liner, $6$ vaporizer sticks, $144$ ports; vaporizes Jet-A, stabilizes flame, dilutes gas to $970\text{ K}$. \\
+Turbine NGV (v4) & Inconel 600 & $4 \rightarrow 4.5$ & $15$ stationary vanes ($c_{\text{ax}}=12\text{ mm}$, $o/s=0.452$); meters choked mass flow ($0.22\text{ kg/s}$) and turns gas to $\sim 60^\circ$ swirl. \\
+Turbine Wheel & Inconel 713C & $4.5 \rightarrow 5$ & $\varnothing 66\text{ mm}$, $23$ blades, 2-tier root fillets; extracts $21.2\text{--}21.9\text{ kW}$ shaft work under $359\text{ MPa}$ stress and $910\text{--}1{,}027\text{ K}$ gas. \\
+Shaft Tunnel & Al-6061 & Bearing Core & Houses $2\times$ ISO~608 C3 bearings ($40\text{ N}$ preload); maintains concentricity and channels bleed-air/oil-mist cooling. \\
+Outer Casing & SS 304 / Al & Containment & $\varnothing 111\text{ mm}$ OD, $240\text{ mm}$ length; pressure vessel for $2.2\text{ bar}$ air and $0.20\text{ mm}$ impeller shroud contour. \\
+Exhaust Nozzle & SS 304 & $5 \rightarrow 9$ & $\varnothing 53.3\text{ mm}$ exit + $75\text{ mm}$ inner cone; accelerates hot gas to $M_9 \approx 0.625$ for $75\text{ N}$ thrust while suppressing hub wake drag. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Cold Section and Rotating Assembly}
+
+The cold section compresses ambient air to $\text{OPR} = 2.2:1$ while delivering uniform, low-swirl axial airflow to the combustor. \autoref{fig:cad_cold} illustrates isometric, axial front, and meridional side views of the three primary cold-section and rotating-spool components.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cad_cold_section_views.png}
+\caption{Multi-view orthographic and isometric CAD projections of the KJ-66 cold section and rotor: helical $6+6$ centrifugal impeller (top), $15$-wedge / $36$-deswirl diffuser (middle), and $165\text{ mm}$ stepped rotor shaft (bottom).}
+\label{fig:cad_cold}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Centrifugal Impeller ($6+6$ Helical Splitter):} Anchored to the KKK K26-2670GA class ($\varnothing 66\text{ mm}$ tip, $\varnothing 46.2\text{ mm}$ inducer shroud, $22.5\text{ mm}$ axial blade length), the impeller accelerates intake air radially outward. Six full-length main blades feature an integrated helical inducer ($\mathrm{d}\theta/\mathrm{d}m = -91.6\text{ rad/m}$, $\beta_{1,\text{tip}} = 64.7^\circ$) to match the relative inflow angle without leading-edge stall, while six mid-chord splitter blades prevent inducer throat choking yet double exit flow guidance to control Wiesner slip ($\sigma = 0.823$). The $25^\circ$ exit backsweep widens stable surge margin.
+  \item \textbf{Radial Wedge Diffuser and Deswirl Ring:} Roughly half of the centrifugal impeller's enthalpy rise leaves the tip as high-velocity swirling kinetic energy ($M_2 \approx 0.85$). The 15 machined radial wedge channels decelerate this flow across a controlled area expansion ($D = 72 \rightarrow 91\text{ mm}$), recovering static pressure up to $P_{s3} \approx 211\text{ kPa}$. At the outer bend, 36 rear axial deswirl vanes remove residual tangential velocity so air enters the outer combustor annulus axially with minimal total-pressure loss.
+  \item \textbf{Stepped Rotor Shaft:} Machined from high-strength 4340 / 1.2210 tool steel ($165\text{ mm}$ overall length, $8\text{ mm}$ bearing journals, $14.5\text{ mm}$ central section), the shaft mechanically couples the turbine wheel to the compressor impeller. Its stepped central diameter maximizes flexural rigidity across the $87\text{ mm}$ bearing span, pushing the first elastic bending mode well above the $117{,}000\text{ RPM}$ operating speed.
+\end{itemize}
+
+\section{Hot Section Components}
+
+The hot section adds $\sim 136\text{ kW}$ of chemical thermal energy and expands the gas across a single axial turbine stage to drive the spool. \autoref{fig:cad_hot} shows isometric, axial, and meridional views of the combustor liner, NGV, and turbine wheel.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cad_hot_section_views.png}
+\caption{Multi-view orthographic and isometric CAD projections of the KJ-66 hot section: reverse-flow annular combustor liner with 144 ports and 6 vaporizer sticks (top), 15-vane NGV v4 (middle), and 23-blade cast turbine wheel with 2-tier root fillets (bottom).}
+\label{fig:cad_hot}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Reverse-Flow Annular Combustor Liner:} Fabricated from $0.4\text{ mm}$ Inconel~600 sheet, the liner splits compressor discharge air into outer and inner cooling annuli that feed 144 metered primary, secondary, and dilution holes. Liquid Jet-A is injected into 6 rear-mounted vaporizer sticks preheated by the primary flame, exiting forward as pre-vaporized fuel-air jets that reverse into a stable toroidal recirculation zone ($T_{\text{ad,pz}} \approx 2{,}345\text{ K}$). Downstream secondary and dilution jets quench the combustion products to $T_{t4} \approx 970\text{ K}$ while shaping a uniform radial temperature profile (low pattern factor) to protect the turbine blades.
+  \item \textbf{Axial Turbine Nozzle Guide Vane (NGV v4):} A stationary ring of 15 Inconel~600 vanes ($c_{\text{ax}} = 12.0\text{ mm}$, stagger $44^\circ$, throat-to-pitch $o/s = 0.452$, geometric throat $A_{\text{th}} = 844\text{ mm}^2$) bridges the combustor exit to the rotor face. Technically, the NGV performs two coupled functions: (1)~it sets the engine's choking flow area that governs operating-line mass flow ($\dot{m} = 0.22\text{ kg/s}$), and (2)~it accelerates and turns the axial hot gas to $\sim 60^\circ$ absolute swirl so the rotor receives the exact tangential momentum required for Euler work extraction.
+  \item \textbf{Axial Turbine Wheel:} Investment-cast from Inconel~713C ($\varnothing 66\text{ mm}$ tip, $\varnothing 44.5\text{ mm}$ hub, $23$ blades, $c_{\text{ax}} = 7.5\text{ mm}$, trailing-edge metal angle $-56.4^\circ$), the wheel converts gas swirl into $\sim 21.2\text{--}21.9\text{ kW}$ of mechanical shaft power while leaving moderate exit swirl ($\alpha_5 \approx 21.6^\circ$). Its integral hub disk carries extreme centrifugal body loads ($359\text{ MPa}$ bulk stress at $117\text{ kRPM}$) combined with $910\text{--}1{,}027\text{ K}$ gas temperatures; smooth 2-tier cast root fillets ($t = 2.05 \rightarrow 1.45 \rightarrow 1.05\text{ mm}$) mitigate blade-root stress concentration while radial thermal expansion ($0.33\text{--}0.38\text{ mm}$) dictates cold shroud clearance.
+\end{itemize}
+
+\section{Structural Containment, Bearing Support, and Exhaust Propulsion}
+
+The remaining stationary assemblies provide precision rotor alignment, pressure containment, and thrust conversion (\autoref{fig:cad_casing}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cad_casing_nozzle_views.png}
+\caption{Multi-view orthographic and isometric CAD projections of structural and propulsion hardware: bearing shaft tunnel (top), outer casing and compressor shroud (middle), and convergent exhaust nozzle with inner tailcone (bottom).}
+\label{fig:cad_casing}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Shaft Tunnel (Bearing Housing):} Connecting the rear diffuser hub to the NGV inner flange, the $100\text{ mm}$ aluminum shaft tunnel seats two high-speed ISO~608 C3 hybrid ceramic bearings ($87\text{ mm}$ span) under $40\text{ N}$ axial spring preload. It shields the bearings from radiant combustor heat and routes metered compressor bleed air mixed with 3--5\% turbine oil mist through both races for continuous lubrication and cooling.
+  \item \textbf{Outer Casing and Compressor Shroud:} The $\varnothing 111\text{ mm}$ OD stainless-steel outer shell acts as the main pressure vessel containing $220\text{ kPa}$ compressor discharge air, while the machined front bellmouth/shroud closely contours the impeller tip ($0.20\text{ mm}$ nominal clearance) to minimize tip-leakage recirculation and preserve compressor pressure ratio.
+  \item \textbf{Convergent Exhaust Nozzle and Inner Cone:} Aft of the turbine wheel, the convergent outer nozzle ($\varnothing 66.4 \rightarrow 53.3\text{ mm}$ exit over $24\text{ mm}$) and $75\text{ mm}$ conical inner tailcone smoothly contract the annular turbine exhaust into a circular jet. By expanding the remaining post-turbine total pressure ($P_{t5} \approx 130.6\text{ kPa}$, $\text{NPR} \approx 1.29$) to ambient static pressure ($M_9 \approx 0.625$), the nozzle converts residual thermal energy into $75\text{ N}$ of net static thrust while the inner cone prevents separated hub base drag.
+\end{itemize}

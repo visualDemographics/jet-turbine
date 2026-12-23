@@ -3,58 +3,90 @@
 
 \section{Cloud Execution Architecture and 4-Layer Safeguards}
 
-All four Linux 3D solvers (\texttt{CalculiX}, \texttt{Elmer FEM}, \texttt{SU2 v8.1}, and \texttt{OpenFOAM 2406}) were containerized and executed on ephemeral GCP Spot VMs (\texttt{europe-west4-a}) via \texttt{cloud/gcp/launch\_run.sh}. Every run enforced four mandatory safeguards: (1)~hypervisor \texttt{--max-run-duration} cap, (2)~guest OS \texttt{sudo shutdown -h} watchdog armed on first SSH, (3)~\texttt{trap cleanup EXIT} deleting the VM and verifying \texttt{Listed 0 items.}, and (4)~resumable \texttt{.done} milestones with incremental \texttt{scp} sync. Total compute expenditure across the entire Core Campaign (\texttt{Run~0} $\rightarrow$ \texttt{Run~1} $\rightarrow$ \texttt{Run~2a} $\rightarrow$ \texttt{Run~3}) remained \textbf{under \$0.40}.
+All four Linux 3D solvers (\texttt{CalculiX}, \texttt{Elmer FEM}, \texttt{SU2 v8.1}, and \texttt{OpenFOAM 2406}) were containerized and executed on ephemeral GCP Spot VMs (\texttt{europe-west4-a}, \texttt{n2-standard-32/64}) via \texttt{cloud/gcp/launch\_run.sh}. Every run enforced four mandatory safeguards: (1)~hypervisor \texttt{--max-run-duration} cap, (2)~guest OS \texttt{sudo shutdown -h} watchdog armed on first SSH, (3)~\texttt{trap cleanup EXIT} deleting the VM and confirming \texttt{Listed 0 items.}, and (4)~resumable \texttt{.done} milestones with incremental \texttt{scp} sync. Total GCP Spot spend across the entire verification campaign (including iterative mesh and solver remediation) remained under \$4.
 
-\section{Run 1: Structural FEA (\texttt{CalculiX}) and 3D Modal (\texttt{Elmer FEM})}
+\section{Run 1c: Structural FEA (\texttt{CalculiX}) and 3D Modal (\texttt{Elmer FEM})}
 
-\texttt{CalculiX} solved the full $360^\circ$ 23-blade Inconel~713C turbine wheel (33,329 $C3D4$ tets) in 2.41\,s on \texttt{n2-standard-32} Spot across two sequential load steps using cylindrical radial-free bore support (\texttt{*TRANSFORM, TYPE=C}):
+\subsection{Quadratic C3D10 Turbine Wheel Stress and Thermal Growth}
+An early $C3D4$ baseline exposed both a sharp unfilleted root singularity ($950.3\text{ MPa}$) and an artificial $+50.7\text{ MPa}$ thermal stress caused by clamping axial displacement across all 208 bore nodes. Upgrading to \textbf{Run~1c} (68,010 quadratic $C3D10$ elements on the 2-tier filleted 23-blade wheel) and splitting the cylindrical bore boundary condition into tangential lock (\texttt{FIXED\_BORE, 2, 2, 0.0}) plus single-plane axial pin (\texttt{BORE\_Z0, 3, 3, 0.0}) eliminated artificial thermal stress to \textbf{exact $0.0\text{ MPa}$}:
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Step 1 (Pure Centrifugal, 117,000\,RPM, 293\,K):} Radial tip growth is 0.0291\,mm; bulk 95th-percentile von Mises stress is \textbf{268.8\,MPa} (disk max 294.2\,MPa), validating the 1D meanline screen (253.9\,MPa) within \textbf{5.9\%}. A localized 950.3\,MPa corner peak at $r = 22.25\text{ mm}$ reflects the sharp unfilleted 90$^\circ$ CAD blade root ($K_t \approx 3.5$), confirming the need for cast R1.5--2.0\,mm root fillets.
-  \item \textbf{Step 2 (Coupled Centrifugal + Thermal, 910\,K):} Total radial tip growth reaches \textbf{0.3338\,mm} (0.029\,mm centrifugal + 0.305\,mm thermal), directly sizing the cold turbine shroud radial clearance at \textbf{$\ge  0.45--0.50\,mm$} to prevent hot-running rub.
+  \item \textbf{Step 1 (Centrifugal, 117,000\,RPM, 293\,K):} Bulk 95th-percentile von Mises stress $p_{95} = \mathbf{362.6\text{ MPa}}$ (reflecting higher mass of the $c_{\text{ax}}=7.5\text{ mm}$ filleted blades), radial tip growth $0.029\text{ mm}$.
+  \item \textbf{Step 2 (Nominal Hot Operation, 927\,K):} $p_{95} = \mathbf{359.4\text{ MPa}}$ (zero artificial thermal clamping), total radial tip growth \textbf{0.3282\,mm}.
+  \item \textbf{Step 3 ($+100\text{ K}$ Combustor Hot-Streak Sensitivity, 1,027\,K):} $p_{95} = \mathbf{358.9\text{ MPa}}$, total radial tip growth \textbf{0.3750\,mm}---confirming that a cold turbine shroud radial clearance of \textbf{$0.45\text{--}0.50\text{ mm}$} prevents rub even under $+100\text{ K}$ hot-streak excursions while maintaining healthy Inconel~713C creep margin at nominal $910\text{--}927\text{ K}$.
 \end{itemize}
 
-\texttt{Elmer FEM} solved the 10-mode free-free 3D modal spectrum of the 165\,mm stepped steel shaft in 0.77\,s, identifying the 1st bending pair at \textbf{2,789\,Hz (167.3\,kRPM)} and 2nd bending pair at \textbf{5,565\,Hz (333.9\,kRPM)}---confirming the bare shaft has +43\% stiffness margin above 117,000\,RPM before disk inertia shifts the coupled rotor criticals to \texttt{ROSS}'s 70.0/78.4/143.6\,kRPM.
+\subsection{3D Modal Cross-Validation (\texttt{Elmer FEM} vs.\ \texttt{ROSS})}
+Adding ROSS-equivalent impeller and turbine inertia disks to the 165\,mm stepped steel shaft lowered the \texttt{Elmer FEM} 3D free-free 1st elastic bending mode from $2{,}789\text{ Hz}$ (bare shaft) to \textbf{1,160.1\,Hz}. Running an apples-to-apples free-free \texttt{ROSS} solve ($k_{\text{brg}} \rightarrow 0$) yields a 1st elastic bending pair at \textbf{1,105.2\,Hz} (alongside a non-degenerate torsional mode at $964.7\text{ Hz}$), establishing \textbf{4.7\% 1D-vs-3D agreement} (the $+55\text{ Hz}$ stiffening in 3D \texttt{Elmer} reflects finite solid-disk hub-fillet stiffness absent from a 1D point-mass disk). Because \texttt{Elmer}'s \texttt{StressSolver} flagged bearing \texttt{Spring} keywords unused, \texttt{ROSS} serves as the authoritative bearing-supported gyroscopic Campbell solver ($887.8 / 1{,}052.7\text{ Hz}$ rigid-rotor bounce/pitch modes and $1{,}684.6\text{ Hz}$ stiffened 1st elastic mode at 0\,RPM; $70.0 / 78.4 / 143.6\text{ kRPM}$ forward criticals at 117\,kRPM).
 
-\section{Run 2a: 3D Turbomachinery RANS (\texttt{SU2 v8.1})}
+\section{Runs 2e \& 2f-20k: 5/5 ASME V\&V 20 Axial Turbine Rotor Closure (\texttt{SU2 v8.1})}
 
-Both conformal periodic rotating sectors were solved in \texttt{SU2 v8.1} (\texttt{RANS + SST}, \texttt{MARKER\_PERIODIC}, \texttt{MARKER\_INLET}, 2,000 iters) on \texttt{n2-standard-8} Spot. \autoref{tab:phase2_cfd} summarizes the audited 3D CFD metrics alongside our Run~3 combustor results.
+Replacing isotropic tetrahedra with our 100\% hex/prism extruded blade meshes unlocked full \textbf{5/5 ASME V\&V~20 convergence} at 117,000\,RPM in \texttt{SU2 v8.1} (\texttt{RANS + SST}, 2nd-order \texttt{JST} $(0.5, 0.02)$, \texttt{ROTATING\_FRAME}, \texttt{MARKER\_SHROUD} on stationary casing, hot-gas properties $\gamma = 1.3276$, $R = 287.03\text{ J/(kg}\cdot\text{K)}$, $c_p = 1{,}163.2\text{ J/(kg}\cdot\text{K)}$, \texttt{MARKER\_INLET} $T_{t4} = 960.56\text{ K}$, $P_{t4} = 201.2\text{ kPa}$, $\alpha_4 = 62^\circ$). \autoref{tab:rotor_vv20} reports exact flux-weighted mass-averaged quantities directly from the converged surface solutions.
 
 \begin{table}[H]
 \centering
-\small
-\setlength{\tabcolsep}{4pt}
-\caption{Audited Phase~2 3D CFD results (\texttt{SU2 v8.1} Run~2a and sealed-annulus \texttt{OpenFOAM 2406} Run~3) compared against 0D/1D baselines.}
-\label{tab:phase2_cfd}
-\begin{tabularx}{\textwidth}{l l c l Y}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{ASME V\&V~20 verification audit of 100\% hex/prism 3D axial turbine rotor simulations at 117,000\,RPM (\texttt{SU2 v8.1}, \texttt{JST}, hot-gas $\gamma = 1.3276$, flux-weighted mass-averaged inlet/outlet states).}
+\label{tab:rotor_vv20}
+\begin{tabularx}{\textwidth}{Y c c c Y}
 \toprule
-\textbf{Component} & \textbf{Solver} & \textbf{Mass Err.} & \textbf{3D CFD vs.\ 0D/1D} & \textbf{Physical Audit} \\
+\textbf{Metric} & \textbf{Run 2e (Shrouded, 12k)} & \textbf{Run 2f-20k (Tip-Gap, 20k)} & \textbf{1D / Cycle} & \textbf{ASME V\&V 20 Gate} \\
 \midrule
-Helical Impeller & SU2 v8.1 & $2.8\%$ & $\text{PR}=1.79$ (vs.\ $2.33$), $\eta=13.3\%$ & Mass-conserved; coarse isotropic tets ($\sim 3\text{--}4$ across $3.9\text{ mm}$ exit) cause viscous blockage ($\dot{m}=0.032\text{ kg/s}$). \\
-Axial Turbine & SU2 v8.1 & $6.2\%$ & $T_{t5}=912\text{ K}$ (vs.\ $884\text{ K}$), $\eta=51.9\%$ & 2nd-law valid; $T_{t5}$ within $3.2\%$ of cycle; coarse-tet throat blockage lowers $\dot{m}$ ($0.127\text{ kg/s}$). \\
-Sealed Combustor & OpenFOAM & $0.0028\%$ & $\text{PF}=0.208$, $\Delta P=14.6\%$ (vs.\ $7.6\%$) & Textbook exit pattern factor (0.208); $1.2\text{ mm}$ tets shrink $1.5\text{ mm}$ primary holes ($\sim 30\%$), doubling $\Delta P$. \\
+Mesh topology & 73,560 hex/prism & 87,926 hex/prism & --- & 6 layers across $0.20\text{ mm}$ gap \\
+Density residual $\log_{10}(\text{rms}[\rho])$ & $-7.54$ & $\mathbf{-8.14}$ & $>3\text{--}5$ drop & \textbf{PASS} \\
+Mass balance error & $0.434\%$ & $\mathbf{0.134\%}$ & $<1.0\%$ ($0.2158\text{ kg/s}$) & \textbf{PASS} \\
+Rothalpy drift $\Delta I / I_{\text{in}}$ & $-1.62\%$ ($-13.7\text{ K}$) & $\mathbf{-0.33\%}$ ($\mathbf{-2.8\text{ K}}$) & $<1.0\%$ & \textbf{PASS} (Run~2f); 12k drifted \\
+Inlet / Exit $T_t$ (mass-avg) & $947.7 \rightarrow 859.9\text{ K}$ & $\mathbf{947.4 \rightarrow 866.8\text{ K}}$ & $970 \rightarrow 884\text{ K}$ & $\Delta T_t = 80.6\text{ K}$ (2f) \\
+Total pressure ratio $\text{PR}_{tt}$ & $1.524$ & $\mathbf{1.521}$ & $1.54$ & \textbf{PASS} ($0.07\%$ flat) \\
+Exit swirl $\alpha_5$ (mass-avg) & $24.33^\circ$ & $\mathbf{22.46^\circ}$ & $21.2^\circ$ & Matches 1D within $1.3^\circ$ \\
+$W_{\text{enthalpy}}$ vs.\ $W_{\text{Euler}}$ & $22.03$ / $18.60\text{ kW}$ & $\mathbf{20.23}$ / $\mathbf{19.54\text{ kW}}$ & $21.45\text{ kW}$ ($W_{\text{comp}}$) & $3.4\%$ internal agreement (2f) \\
+$\eta_{tt}$ (Thermo / Euler) & $93.8\%$ / $79.2\%$ & $\mathbf{86.5\%}$ / $\mathbf{83.5\%}$ & $84.2\%$ (1D) & Physically valid ($80\text{--}86\%$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Run 2b: High-Resolution Dual-RPM Speed-Line Sweep (\texttt{SU2 v8.1} + \texttt{ParaBlade})}
+Crucially, \textbf{Run~2f-20k} satisfies every ASME V\&V~20 and Second-Law bound simultaneously: enthalpy-drop power ($20.23\text{ kW}$) and Euler angular-momentum power ($19.54\text{ kW}$) agree within \textbf{3.4\%} ($0.69\text{ kW}$, matching the $-0.33\%$ rothalpy drift), and rotor efficiency ($\mathbf{83.5\text{--}86.5\%}$) sits squarely in the physical $80\text{--}86\%$ window for a $c_{\text{ax}} = 7.5\text{ mm}$ micro-turbine rotor at $\text{Re} \approx 5\times 10^4$. Note that Run~2f-20k was fed an idealized $201.2\text{ kPa}$, $62^\circ$ inlet rather than actual NGV discharge, so $\eta_{tt} = 83.5\%$ represents a \emph{rotor-only} efficiency prior to NGV total-pressure losses.
 
-To eliminate Run~2a's coarse-tet viscous blockage, we installed \texttt{ParaBlade 1.0} to generate smooth camber-thickness axial turbine airfoils, applied Gmsh anisotropic wall-refinement (318,262 tets helical impeller, 277,010 tets ParaBlade turbine; exact 1:1 conformal periodicity, zero inverted elements), and ran a 10-point dual-RPM (117,000 and 95,000\,RPM) sweep across 32 MPICH ranks on \texttt{n2-standard-64} Spot (ubuntu:20.04, shm\_size=16\,GB). \autoref{fig:su2_speedlines} shows the resulting 3D turbomachinery speed lines:
+\section{Run 2b (Impeller) and Runs 2c/2g (NGV) Turbomachinery Audits}
+
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Helical Impeller (318k tets):} Wall refinement increased 3D mass flow by $3.8\times$ (0.032 $\rightarrow$ 0.122\,kg/s) and lifted isentropic efficiency $4.4\times$ (13.3\% $\rightarrow$ 58.2\%), producing a monotonic 117\,kRPM speed line straddling the KJ-66 design OPR (PR = 1.88 $\rightarrow$ 2.12 $\rightarrow$ 2.37 as $P_{s2}$ rises from 125 to 155\,kPa) and affinity-scaled 95\,kRPM points (PR = 1.56--1.71).
-  \item \textbf{ParaBlade Axial Turbine (277k tets):} 3D mass flow matched the KJ-66 design target (0.2176\,kg/s vs.\ 0.220\,kg/s, 1.1\% agreement; 2.95\% mass balance at $P_{s5} = 125\text{ kPa}$). At 95,000\,RPM, 2nd-order MUSCL Stage~2 converged cleanly with $\eta_{\text{is}} = 66.3\%$. At 117,000\,RPM ($U_{\text{mean}} = 338.5\text{ m/s}$), isolated-row $\alpha_4 = 60^\circ$ subsonic swirl fell below blade speed ($C_{\theta 4} < U$), driving negative Euler work and demonstrating the need for steeper NGV exit swirl ($\alpha_4 \approx 67\text{--}70^\circ$) or coupled NGV--rotor mixing-plane simulation.
+  \item \textbf{Helical Impeller (Run 2b, 318k wall-refined tets):} Wall refinement lifted 3D mass flow $3.8\times$ ($0.032 \rightarrow 0.122\text{ kg/s}$) and produced a monotonic 117\,kRPM speed line straddling the design OPR ($\text{PR}_{tt} = 1.88 / 2.12 / 2.37$, $\eta_{tt} = 58.4\% / 50.6\% / 42.6\%$; \autoref{fig:phase2_audit}a). However, even at $\text{PR} = 2.12$ ($\eta_{tt} = 50.6\%$), the isolated 318k-tet impeller passes only \textbf{0.095\,kg/s---43\% of the 0.22\,kg/s KJ-66 design flow}. Thus, two distinct effects remain unresolved in the compressor: (1)~isotropic-tet inducer/passage blockage starving mass flow by $\sim 50\%$, and (2)~absence of the 15-wedge radial diffuser needed to recover exit kinetic energy.
+  \item \textbf{Axial Turbine NGV (Runs 2c v3/v4 and 2g):} On isotropic tets, \textbf{NGV v3} (229k tets, \texttt{MUSCL}) passed the $<1.0\%$ engineering mass gate (\textbf{0.76\%} mass error, $\log_{10}(\text{rms}[\rho]) = -7.81$, $\alpha_4 = 48.4^\circ$, $\Delta P_t = 14.0\%$), while \textbf{NGV v4} (403k tets, \texttt{JST}) cut total-pressure loss to \textbf{8.11\%} with $0.28\%$ energy error. An extruded hex/prism NGV attempt (\textbf{Run~2g}, 133k cells) diverged on both \texttt{SST} and \texttt{SA} due to periodic-cut skew across the $+44^\circ$-stagger passage and is explicitly rejected per our \emph{No Fake Physics} gate.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/su2_speedlines.png}
-\caption{Run~2b 3D \texttt{SU2 v8.1} dual-RPM speed lines (117\,kRPM and 95\,kRPM) on wall-refined conformal meshes (318k-tet helical impeller and 277k-tet \texttt{ParaBlade} axial turbine).}
-\label{fig:su2_speedlines}
+\includegraphics[width=0.98\textwidth]{figures/phase2_convergence_audit.png}
+\caption{Audited Phase~2 3D CFD diagnostics: (a) Run~2b 318k-tet helical impeller speed line exposing the 50\% mass-flow deficit vs.\ $0.22\text{ kg/s}$ design flow; (b) Run~2f-20k hex/prism tip-gap rotor density residual convergence to $-8.14$ ($0.134\%$ mass error); (c) Run~3d OpenFOAM combustor $T_{\text{out}}$ and $\Delta P_{\text{comb}}$ convergence over 2,500 SIMPLE iterations.}
+\label{fig:phase2_audit}
 \end{figure}
 
-\section{Run 3: 3D Annular Combustor (\texttt{OpenFOAM 2406})}
+\section{Run 3d: Full-Heat 3D Annular Combustor (\texttt{OpenFOAM 2406})}
 
-Running \texttt{rhoSimpleFoam} with \texttt{RAS kOmegaSST}, prescribed sector mass flow (0.03612\,kg/s = 0.2167/6), and 22.60\,kW volumetric primary-zone heat release (23,227-cell \texttt{primaryZone} inside the liner) across 32 MPI ranks (1,500 iterations, 8m\,14s, ~\$0.06) achieved \textbf{0.0028\% mass conservation} (2.77e-5 relative error). Sealing the rear cooling annuli dropped the exit temperature pattern factor from 2.95 to a textbook \textbf{0.208} ($T_{t4,\text{mean}} = 718.3\text{ K}$, $T_{t4,\text{max}} = 787.7\text{ K}$, 69.4\,K spread; primary-zone core clipping at the 2,500\,K stability limit confirms stoichiometric temperatures matching \texttt{Cantera}'s $2345\text{ K}$).
+Upgrading the 60$^\circ$ combustor sector to $+37\%$ liner hole area with local $0.25\text{ mm}$ port refinement (137k tets), full cycle-matched heat release ($22.60\text{ kW} \times 6 = 135.6\text{ kW}$ in \texttt{primaryZone}), 2,500 \texttt{rhoSimpleFoam} iterations, and \texttt{limitTemperature max 3200\,K} achieved (\autoref{fig:phase2_audit}c):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Numerical Convergence (PASS):} Mass conservation error \textbf{0.0001\%} ($\dot{m} = 0.2167\text{ kg/s}$), $4.0\text{--}4.8$ orders of magnitude residual drop ($\log_{10} r_p = -4.2$, $\log_{10} r_h = -4.0$, $\log_{10} r_{U_x} = -4.8$), and $<0.3\%$ flatness over iterations $2{,}000 \rightarrow 2{,}500$ ($T_{\text{out}}$: $939.84 \rightarrow 939.87\text{ K}$).
+  \item \textbf{Aerothermal Metrics:} Bulk exit temperature $T_{\text{out}} = \mathbf{939.87\text{ K}}$ (within $2.3\%$ of \texttt{Cantera}'s $962.3\text{ K}$), peak exit temperature $T_{\max} = 1{,}129.2\text{ K}$, pattern factor $\text{PF} = \mathbf{0.341}$, and total pressure drop $\Delta P_{\text{comb}} = \mathbf{11.11\%}$ (reduced from $14.56\%$ in Run~3a).
+  \item \textbf{Explicitly Documented Energy-Clamp Artifact:} Even at $T_{\max,\text{limit}} = 3{,}200\text{ K}$, $1{,}687$ stagnant core cells ($1.23\%$ of the mesh) inside \texttt{primaryZone} hit the limiter because volumetric heat injection lacks radiative loss and chemical dissociation, creating a \textbf{5.55\%} 1st-law energy sink ($128.1\text{ kW}$ recovered vs.\ $135.6\text{ kW}$ injected).
+\end{itemize}
 
-\calloutbox{Strict Physics Gate Decision}{%
-Consistent with our \emph{No Fake Physics} protocol, the coarse-tet 3D \texttt{SU2} impeller/turbine efficiencies (13.3\% and 51.9\%) are \textbf{not} substituted into the 0D cycle model; instead, they quantify the isotropic-tet viscous blockage floor and establish the exact prism-layer refinement requirements for future Run~2b high-resolution blade optimization.%
-}
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Master Phase~2 3D CFD/FEA verification ledger against ASME V\&V~20 gates (all CFD residuals reported as $\log_{10}$ final residual).}
+\label{tab:phase2_cfd}
+\begin{tabularx}{\textwidth}{l l c Y Y}
+\toprule
+\textbf{Subsystem (Run)} & \textbf{Solver} & \textbf{Mass / $\log_{10} r$} & \textbf{Key 3D Metric} & \textbf{Audit Status} \\
+\midrule
+Turbine Wheel (1c) & CalculiX & $C3D10$ & $p_{95}=358.9\text{--}362.6\text{ MPa}$, $\Delta r=0.375\text{ mm}$ & \textbf{PASS} ($0.0\text{ MPa}$ thermal artifact) \\
+Rotor Shaft (1d) & Elmer FEM & 10 modes & $f_1=1{,}160.1\text{ Hz}$ vs.\ ROSS $1{,}105.2\text{ Hz}$ & \textbf{PASS} ($4.7\%$ free-free match) \\
+Tip-Gap Rotor (2f-20k) & SU2 v8.1 & $\mathbf{0.134\%}$ / $-8.14$ & $W_t=20.23 / 19.54\text{ kW}$, $\eta_{tt}=86.5 / 83.5\%$ & \textbf{5/5 ASME V\&V 20 PASS} ($0.33\%$ $\Delta I$) \\
+Shrouded Rotor (2e) & SU2 v8.1 & $0.434\%$ / $-7.54$ & $W_t=22.03 / 18.60\text{ kW}$, $\text{PR}_{tt}=1.524$ & Mass \textbf{PASS}; $-1.62\%$ $\Delta I$ at 12k \\
+Combustor (3d) & OpenFOAM & $\mathbf{0.0001\%}$ / $-4.8$ & $T_{\text{out}}=939.9\text{ K}$, $\Delta P=11.11\%$, $\text{PF}=0.341$ & Mass/Flat \textbf{PASS}; $5.55\%$ clamp noted \\
+NGV v3 / v4 (2c) & SU2 v8.1 & $0.76\%$ / $-7.81$ & $\Delta P_t=14.0\%$ (v3) / $8.11\%$ (v4) & Eng.\ mass \textbf{PASS}; Run~2g hex rejected \\
+Impeller (2b) & SU2 v8.1 & Speed line & $\text{PR}=2.12$, $\eta_{tt}=50.6\%$, $\dot{m}=0.095\text{ kg/s}$ & Un-diffused; 43\% of design mass flow \\
+\bottomrule
+\end{tabularx}
+\end{table}

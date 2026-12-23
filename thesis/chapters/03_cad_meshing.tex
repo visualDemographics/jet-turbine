@@ -1,35 +1,47 @@
-\chapter{Phase 1.5: Parametric CAD and Conformal Meshing}
+\chapter{Phase 1.5: Parametric CAD and Conformal Hex/Prism Meshing}
 \label{ch:cad}
 
 \section{Blueprint-Anchored Parametric CAD (\texttt{build123d})}
 
-All 15 mechanical components and CFD fluid-negative domains are generated deterministically from \texttt{FlowpathGeometry} using \texttt{build123d} (v0.15.0) in Algebra Mode. Every solid passes automated \texttt{pytest} gates requiring OpenCASCADE validity (\texttt{is\_valid == True}), single-solid topology (\texttt{len(solids) == 1}), exact 240.0\,mm overall axial length, 1,108\,g calculated dry mass, and \textbf{$0.0\,mm^3$ boolean assembly clash} across all mating interfaces.
+All 15 mechanical components and CFD fluid-negative domains are generated deterministically from \texttt{FlowpathGeometry} using \texttt{build123d} (v0.15.0) in Algebra Mode. Every solid passes automated \texttt{pytest} gates (7/7 passing) requiring OpenCASCADE validity (\texttt{is\_valid == True}), single-solid topology (\texttt{len(solids) == 1}), exact 240.0\,mm overall axial length, 1,108\,g calculated dry mass, and \textbf{$0.0\text{ mm}^3$ boolean assembly clash} across all mating interfaces.
 
-Two closed-loop CAD refinements were driven directly by Phase~2 3D CFD feedback:
+Five closed-loop CAD refinements were driven directly by Phase~2 3D CFD/FEA audit feedback:
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{True Helical KKK K26 Inducer:} Initial 3D \texttt{SU2} runs exposed deep inducer leading-edge stall in a preliminary 4-station impeller loft. Upgrading \texttt{build\_centrifugal\_impeller()} to a 7-station integrated meridional wrap starting at exact zero-incidence helical lead $\mathrm{d}\theta/\mathrm{d}m|_{\text{in}} = -\omega/C_{1x} = -91.6\text{ rad/m}$ ($64.7^\circ$ tip, $57.3^\circ$ RMS, $31.7^\circ$ hub) blending into $25^\circ$ exit backsweep ($~62^\circ$ total wrap) increased 3D mass flow by +50\%.
-  \item \textbf{Sealed Combustor Annulus Exit:} Initial 3D \texttt{OpenFOAM} runs revealed cold cooling air bypassing the open rear annulus. Sealing both inner ($r = 13.0..21.9\,mm$) and outer ($r = 47.0..53.7\,mm$) cooling annuli against the NGV mounting flanges forces 100\% of compressor discharge air through the 144 liner holes into the NGV throat ($r = 22.25..33.0\,mm$).
+  \item \textbf{True Helical KKK K26 Inducer:} Upgrading \texttt{build\_centrifugal\_impeller()} to a 7-station integrated meridional wrap starting at exact zero-incidence helical lead $\mathrm{d}\theta/\mathrm{d}m|_{\text{in}} = -\omega/C_{1x} = -91.6\text{ rad/m}$ ($64.7^\circ$ tip, $57.3^\circ$ RMS, $31.7^\circ$ hub) blending into $25^\circ$ exit backsweep increased 3D mass flow by $+50\%$.
+  \item \textbf{NGV v4 High-Solidity Stator:} Re-sizing the 15-vane NGV to $c_{\text{ax}} = 12.0\text{ mm}$, stagger $44^\circ$, trailing-edge angle $70^\circ$, $o/s = 0.452$ ($\arccos(o/s) = 63.1^\circ$), Zweifel loading $Z_w = 0.77$, and $A_{\text{th}} = 844\text{ mm}^2$ cut NGV total-pressure loss from $14.0\%$ down to $8.11\%$.
+  \item \textbf{Filleted 23-Blade Turbine Wheel:} Upgrading the wheel to $c_{\text{ax}} = 7.5\text{ mm}$, $-56.4^\circ$ trailing edge, and a smooth 2-tier cast root-fillet transition ($t = 2.05 \rightarrow 1.45 \rightarrow 1.05\text{ mm}$) reduced localized blade-root stress concentration while preserving axial throat matching.
+  \item \textbf{Sealed Annulus \& $+37\%$ Combustor Port Area:} Sealing both inner ($r = 13.0\text{--}21.9\text{ mm}$) and outer ($r = 47.0\text{--}53.7\text{ mm}$) rear cooling annuli eliminated cold-air bypass, and scaling all 144 liner hole diameters by $1.17\times$ ($+37\%$ open area) with local $0.25\text{ mm}$ hole refinement lowered $\Delta P_{\text{comb}}$ from $14.56\%$ to $11.11\%$.
+  \item \textbf{Shaft with Equivalent Inertia Disks:} Adding \texttt{build\_shaft\_with\_inertia\_disks()} matched \texttt{ROSS}'s impeller ($83.4\text{ g}$, $I_p = 3.057 \times 10^{-5}\text{ kg}\cdot\text{m}^2$) and turbine ($90.7\text{ g}$, $I_p = 3.157 \times 10^{-5}\text{ kg}\cdot\text{m}^2$) inertias for 3D \texttt{Elmer FEM} cross-validation.
 \end{itemize}
 
-\section{SI-Meter Conformal Meshing (\texttt{Gmsh 5.0})}
+\section{Conformal 100\% Hex/Prism Extruded Blade Meshing (\texttt{Gmsh 5.0})}
 
-All STEP exports are scaled from millimeters to SI meters in \texttt{Gmsh 5.0.0} with named physical groups, HXT 3D Delaunay meshing, and zero inverted tetrahedra (\autoref{tab:meshes}). For rotating turbomachinery domains, periodic cut faces are sorted by $(z_{\text{com}}, r_{\text{com}})$ and paired via \texttt{gmsh.model.mesh.setPeriodic()} to guarantee exact 1-to-1 conformal rotational periodicity for \texttt{SU2} \texttt{MARKER\_PERIODIC}.
+Early Phase~2 isotropic tetrahedral turbomachinery meshes suffered from severe boundary-layer blockage and $1\text{-cell}$ tip-gap dissipation. Because \texttt{Gmsh 5.0}'s \texttt{BoundaryLayer} field operates natively on 2D curves (\texttt{CurvesList}), we developed a dedicated 2D-to-3D extruded blade mesher (\texttt{extruded\_blade\_mesher.py}) that generates \textbf{100\% hexahedral/prismatic meshes ($0$ tetrahedra)}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Builds a 2D blade-to-blade periodic passage with $0.02\text{ mm}$ first-layer wall clustering via \texttt{BoundaryLayer} and quad recombination.
+  \item Extrudes radially across 22 spanwise layers with $\tanh$ hub/shroud endwall clustering and maps cylindrical coordinates onto exact hub/shroud radii.
+  \item For the unshrouded rotor, extrudes \textbf{6 dedicated prism/hex layers across the $0.20\text{ mm}$ radial tip gap}, guaranteeing exact 1-to-1 conformal periodicity (\texttt{PERIODIC\_1} $\leftrightarrow$ \texttt{PERIODIC\_2}) for \texttt{SU2} \texttt{MARKER\_PERIODIC}.
+\end{enumerate}
+
+\autoref{tab:meshes} summarizes the final verified SI-meter \texttt{Gmsh 5.0.0} meshes used across Phase~2.
 
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\caption{Verified SI-meter \texttt{Gmsh 5.0.0} meshes for Phase~2 remote 3D solvers (zero inverted elements across all meshes).}
+\caption{Verified SI-meter \texttt{Gmsh 5.0.0} meshes used in final Phase~2 verification (zero inverted elements across all meshes).}
 \label{tab:meshes}
-\begin{tabularx}{\textwidth}{l l r r Y}
+\begin{tabularx}{\textwidth}{l l r Y}
 \toprule
-\textbf{Mesh File} & \textbf{Solver} & \textbf{Tets} & \textbf{Mean SICN} & \textbf{Key Physical Groups / Quality} \\
+\textbf{Mesh File} & \textbf{Solver} & \textbf{Elements} & \textbf{Topology \& Key Physical Groups} \\
 \midrule
-\texttt{turbine\_wheel.inp} & CalculiX & 33,329 & 0.593 & \texttt{DOMAIN}, \texttt{FIXED\_BORE}, \texttt{FREE\_WALL} ($C3D4$) \\
-\texttt{shaft\_v2.msh} & Elmer & 2,726 & 0.781 & \texttt{DOMAIN}, \texttt{BOUNDARY} (v2.2, min 0.251) \\
-\texttt{fluid\_impeller\_60deg.su2} & SU2 v8.1 & 31,323 & 0.797 & Conformal 1:1 \texttt{PERIODIC\_1/2} (991 tris), \texttt{SHROUD} \\
-\texttt{fluid\_turbine\_rotor.su2} & SU2 v8.1 & 19,444 & 0.786 & Conformal 1:1 \texttt{PERIODIC\_1/2} (884 tris), \texttt{SHROUD} \\
-\texttt{fluid\_combustor\_60deg\_v2.msh} & OpenFOAM & 59,656 & 0.776 & Sealed NGV exit, 23,227-cell \texttt{primaryZone} \\
+\texttt{turbine\_wheel\_v4.inp} & CalculiX & 68,010 & Quadratic $C3D10$ tets, 2-tier root fillets, axial-free \texttt{BORE\_Z0} \\
+\texttt{shaft\_inertia\_v2.msh} & Elmer FEM & 12,480 & Linear tets (v2.2) with ROSS-matched impeller/turbine inertia disks \\
+\texttt{fluid\_turbine\_rotor\_shrouded\_prism.su2} & SU2 v8.1 & 73,560 & \textbf{100\% hex/prism} ($0$ tets), 1:1 periodic (1,152 faces), shrouded \\
+\texttt{fluid\_turbine\_rotor\_tipgap\_prism.su2} & SU2 v8.1 & 87,926 & \textbf{100\% hex/prism} ($0$ tets), 22 span + 6 tip-gap layers ($0.20\text{ mm}$) \\
+\texttt{fluid\_impeller\_60deg\_refined.su2} & SU2 v8.1 & 318,262 & Wall-refined conformal 1:1 periodic helical impeller ($60^\circ$ sector) \\
+\texttt{fluid\_ngv\_v3\_24deg.su2} & SU2 v8.1 & 229,000 & Conformal 1:1 periodic $24^\circ$ NGV v3 sector (v4: 403k tets) \\
+\texttt{fluid\_combustor\_60deg\_v4\_v2.msh} & OpenFOAM & 137,000 & Sealed NGV exit, $+37\%$ hole area, $0.25\text{ mm}$ local port refinement \\
 \bottomrule
 \end{tabularx}
 \end{table}

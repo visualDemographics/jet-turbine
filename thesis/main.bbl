@@ -1,50 +1,20 @@
-\begin{thebibliography}{10}
+\begin{thebibliography}{1}
 
-\bibitem{mdpi2024combustorturbine}
-J.~Brezina et~al.
-\newblock Fully coupled whole-annulus investigation of combustor--turbine
-  interaction with reacting flow.
-\newblock {\em Energies}, 17(4):873, 2024.
+\bibitem{czarnecki2025review}
+Micha{\l}~L. Czarnecki.
+\newblock Micro gas turbine evolution: A quarter-century review.
+\newblock {\em Combustion Engines}, 201(2):83--90, 2025.
 
 \bibitem{mdpi2020variablegeom}
-M.~Chmielewski and M.~Gieras.
+Szymon Fulara, Maciej Chmielewski, and Marian Gieras.
 \newblock Variable geometry in miniature gas turbine for improved performance
   and reduced environmental impact.
 \newblock {\em Energies}, 13(19):5230, 2020.
 
-\bibitem{czarnecki2025review}
-M.~Czarnecki.
-\newblock Micro gas turbine evolution: A quarter-century review.
-\newblock {\em Combustion Engines}, 2025.
-\newblock Open-access review, 8 pp.
-
-\bibitem{mdpi2023soot}
-M.~Czarnecki et~al.
-\newblock Aerothermal performance and soot emissions of reacting flow in a
-  micro-gas turbine combustor.
-\newblock {\em Energies}, 16(7):2947, 2023.
-
-\bibitem{mdpi2023powerbalance}
-P.~Kalinowski et~al.
-\newblock Power balance strategies in steady-state simulation of the micro gas
-  turbine engine by component-coupled 3d cfd method.
-\newblock {\em Aerospace}, 10(9):782, 2023.
-
-\bibitem{arxiv2026mixingplane}
-M.~Keller et~al.
-\newblock Generalised mixing-plane method for compressible reacting-mixture
-  flows in steady multiphysics turbomachinery simulations.
-\newblock {\em arXiv preprint arXiv:2609.39746}, 2026.
-
-\bibitem{mdpi2023rotordynamics}
-Y.~Liu et~al.
-\newblock Rotordynamic analysis and operating test of high-speed
-  micro-turbomachinery.
-\newblock {\em Machines}, 11(6):252, 2023.
-
 \bibitem{mdpi2024campbell}
-T.~Novak et~al.
-\newblock Parameter-driven campbell diagram variations in turbocharger rotors.
+M{\'a}rk Pesthy, M{\'a}t{\'e} Boros, and Csaba T{\'o}th-Nagy.
+\newblock Parameter-driven campbell diagram variations in turbocharger rotors:
+  A rotordynamic simulation study using ross.
 \newblock {\em Engineering Proceedings}, 79(1):58, 2024.
 
 \bibitem{schreckling1997kj66}
@@ -53,10 +23,34 @@ Kurt Schreckling and Jes{\'u}s Art{\'e}s~de Arcos.
   / 15.2.97)}, 1997.
 \newblock Open-access technical drawings (\texttt{SETUP KJ66.pdf}), 29 pp.
 
-\bibitem{vaneck2015mgt}
-H.~van Eck.
+\bibitem{vaneck2020mgt}
+Hano van Eck.
 \newblock Development of a one-dimensional code for the initial design of a
   micro gas turbine compressor stage.
-\newblock Meng thesis, Stellenbosch University, 2015.
+\newblock Meng thesis, Stellenbosch University, 2020.
+
+\bibitem{mdpi2023soot}
+Heyu Wang and Kai~Hong Luo.
+\newblock Aerothermal performance and soot emissions of reacting flow in a
+  micro-gas turbine combustor.
+\newblock {\em Energies}, 16(7):2947, 2023.
+
+\bibitem{mdpi2024combustorturbine}
+Heyu Wang and Kai~Hong Luo.
+\newblock Fully coupled whole-annulus investigation of combustor--turbine
+  interaction with reacting flow.
+\newblock {\em Energies}, 17(4):873, 2024.
+
+\bibitem{arxiv2026mixingplane}
+Yifeng Wang, Lin Shi, Fenglai Huang, Rui Wang, Feng Wang, and Hui Xu.
+\newblock Generalised mixing-plane method for compressible reacting-mixture
+  flows in steady multiphysics turbomachinery simulations.
+\newblock {\em arXiv preprint arXiv:2609.39746}, 2026.
+
+\bibitem{mdpi2023powerbalance}
+Yibing Xu, Lei Gao, Ruizhe Cao, Chong Yan, and Ying Piao.
+\newblock Power balance strategies in steady-state simulation of the micro gas
+  turbine engine by component-coupled 3d cfd method.
+\newblock {\em Aerospace}, 10(9):782, 2023.
 
 \end{thebibliography}

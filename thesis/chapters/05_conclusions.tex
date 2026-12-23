@@ -1,18 +1,49 @@
-\chapter{Conclusions and Engineering Roadmap}
+\chapter{Phase 3: Closed-Loop 3D-to-0D Synthesis and Conclusions}
 \label{ch:conclusions}
 
-This work demonstrated a fully reproducible, open-source, aero-thermo-mechanical modeling pipeline for the KJ-66 75\,N micro-turbojet---spanning 0D real-gas cycle matching, 1D meanline sizing, \texttt{Cantera} kinetics, \texttt{ROSS} rotordynamics, clash-free parametric \texttt{build123d} CAD, conformal \texttt{Gmsh} meshing, and all four Phase~2 remote 3D Linux solvers on GCP Spot VMs for under \$0.40 total cloud spend.
+\section{Closed-Loop \texttt{pyCycle} Re-Match with Verified 3D Physics}
 
-\section{Key Validated Hardware Findings}
+Following our strict verification gate, audited Phase~2 findings are propagated back into the 0D \texttt{om-pycycle} CEA cycle model at the $T_{t4} = 970.0\text{ K}$ design point (\autoref{tab:closed_loop} and \autoref{fig:closed_loop}). Every row pairs consistent operating-point parameters rather than mixing disparate speed-line points.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Phase~3 closed-loop 0D \texttt{pyCycle} sensitivity study at $T_{t4} = 970.0\text{ K}$ comparing textbook assumptions against audited Phase~2 3D CFD findings.}
+\label{tab:closed_loop}
+\begin{tabularx}{\textwidth}{Y c c c r r r r}
+\toprule
+\textbf{Cycle Case} & \textbf{OPR} & $\Delta P_{\text{comb}}$ & $\eta_c / \eta_t$ & $F_n$ \textbf{[N]} & \textbf{EGT [K]} & $W_c$ \textbf{[kW]} & \textbf{TSFC} \\
+\midrule
+0D Baseline (Textbook) & 2.20 & $5.0\%$ & $75.0 / 80.0\%$ & \textbf{75.34} & 883.8 & 21.45 & 44.0 \\
+3D Combustor + 1D Stage & 2.20 & $11.1\%$ & $75.0 / 84.2\%$ & \textbf{69.08} & 883.8 & 21.45 & 47.9 \\
+3D Combustor + Rotor-Only$^*$ & 2.20 & $11.1\%$ & $75.0 / 83.5\%$ & \textbf{68.44} & 883.8 & 21.45 & 48.4 \\
+Un-diffused Impeller ($\text{PR}=2.12$) & 2.12 & $11.1\%$ & $50.6 / 84.2\%$ & \textbf{0.0}$^\dagger$ & 848.2 & 30.14 & N/A$^\dagger$ \\
+\bottomrule
+\end{tabularx}
+\vspace{0.3em}
+\raggedright\scriptsize $^*$Zero-NGV-loss upper bound using Run~2f-20k Euler $\eta_{tt}=83.5\%$ (excludes 8.11--14.0\% NGV $\Delta P_t$). $^\dagger$At matched $\text{PR}=2.12$, $\eta_c=50.6\%$, $\text{NPR}=0.978 < 1.0$: spool cannot self-sustain at $T_{t4}=970\text{ K}$.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/closed_loop_cycle_comparison.png}
+\caption{Phase~3 closed-loop \texttt{pyCycle} sensitivity comparing textbook 0D performance against verified 3D combustor pressure loss ($\Delta P = 11.11\%$), Run~2f-20k rotor-only Euler efficiency ($83.5\%$, zero-NGV-loss upper bound), and the matched un-diffused impeller point ($\text{PR}=2.12$, $\eta_c=50.6\%$, non-self-sustaining).}
+\label{fig:closed_loop}
+\end{figure}
+
+Three concrete engineering conclusions emerge from the audited closed-loop re-match:
 \begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Cycle and Meanline Closure:} The 0D \texttt{pyCycle} CEA model matches KJ-66 literature targets (75.34\,N thrust, 883.8\,K EGT, 248.4\,ml/min Jet-A) to machine-precision conservation ($< 10^{-15}$) and agrees with \texttt{CoolProp}/\texttt{Cantera} within 1.06\%.
-  \item \textbf{Hot-Section Mechanical Sizing:} 3D \texttt{CalculiX} FEA validates bulk blade-root centrifugal stress (268.8\,MPa vs.\ 253.9\,MPa 1D meanline) and establishes 0.334\,mm radial tip growth at 117,000\,RPM / 910\,K, requiring \textbf{$\ge  0.45--0.50\,mm$ cold shroud clearance} and R1.5--2.0\,mm cast blade-root fillets.
-  \item \textbf{Rotordynamic Margin:} \texttt{ROSS} (70.0/78.4/143.6\,kRPM, 22.8\% margin) and 3D \texttt{Elmer FEM} bare-shaft modal (167.3/333.9\,kRPM) confirm safe operation at 117,000\,RPM.
-  \item \textbf{Combustor Mixing and Pattern Factor:} Sealed-annulus 3D \texttt{OpenFOAM} RANS achieves 0.0028\% mass conservation and a textbook \textbf{0.208 exit pattern factor} across the 144 blueprint liner holes.
+  \item \textbf{3D Turbine Work and Spool Closure:} The 5/5 ASME V\&V~20 converged unshrouded tip-gap turbine rotor (\textbf{Run~2f-20k}: $W_{\text{enthalpy}} = 20.23\text{ kW}$, $W_{\text{Euler}} = 19.54\text{ kW}$, $\eta_{tt} = 83.5\text{--}86.5\%$) approaches the $21.45\text{ kW}$ 0D compressor demand within $5.7\%$ under idealized $62^\circ$ inflow; coupled NGV--rotor simulation is required next to quantify the net stage efficiency after NGV losses.
+  \item \textbf{Combustor Pressure-Drop Penalty:} Replacing the textbook $5.0\%$ combustor loss with our hole-refined 3D \texttt{OpenFOAM} value ($\Delta P = 11.11\%$) reduces nozzle pressure ratio ($1.289 \rightarrow 1.236$) and lowers net thrust by $6.26\text{ N}$ ($-8.3\%$, to $69.08\text{ N}$) at $\eta_t = 84.2\%$ ($68.44\text{ N}$ at the rotor-only $83.5\%$ upper bound).
+  \item \textbf{Critical Role of Radial Diffusion and Inducer Flow Capacity:} Evaluating the matched un-diffused 3D impeller operating point ($\text{PR} = 2.12$, $\eta_c = 50.6\%$) raises compressor power demand to $30.14\text{ kW}$ ($+40.5\%$) and drives $\text{NPR} = 0.978 < 1.0$, proving that the engine \emph{cannot self-sustain} at $970\text{ K}$ without static pressure recovery in the 15-wedge diffuser and 36 deswirl vanes---making hex/prism impeller mass-flow remediation and coupled diffuser CFD the highest-priority next step.
 \end{enumerate}
 
-\section{Next-Phase High-Resolution Roadmap (Run 2b / CHT)}
+\section{Summary of Validated Hardware Findings and Prioritized Next Steps}
+
+This project established a reproducible, zero-clash, open-source aero-thermo-mechanical modeling pipeline for the KJ-66 micro-turbojet across 0D cycle matching, 1D meanline sizing, \texttt{Cantera} kinetics, \texttt{ROSS} rotordynamics, parametric \texttt{build123d} CAD, 100\% hex/prism extruded blade meshing, and all four Phase~2 Linux 3D solvers on GCP Spot VMs for under \$4 total cloud spend. Key validated findings and prioritized next steps are:
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Boundary-Layer Prism Meshes (Run 2b):} Extrude $y^+ \approx 1\text{--}5$ prism layers on the helical impeller and \texttt{ParaBlade}-refined axial turbine passages to eliminate coarse-tet viscous blockage and close the 3D-to-0D \texttt{ComponentMaps} feedback loop.
-  \item \textbf{Local Hole Refinement and Multi-Species Reacting CHT:} Refine the 1.5--2.0\,mm combustor primary holes to lc = 0.25\,mm and couple \texttt{reactingFoam} gas temperatures to Inconel~600 liner wall conduction/radiation.
+  \item \textbf{Cold Shroud Clearance:} Quadratic $C3D10$ \texttt{CalculiX} FEA ($0.0\text{ MPa}$ thermal-clamping artifact) establishes $0.328\text{ mm}$ nominal ($927\text{ K}$) and $0.375\text{ mm}$ hot-streak ($1{,}027\text{ K}$) radial tip growth, sizing cold turbine shroud clearance at \textbf{$0.45\text{--}0.50\text{ mm}$}.
+  \item \textbf{Rotordynamic Margin:} \texttt{ROSS} ($70.0/78.4/143.6\text{ kRPM}$, $22.8\%$ margin), verified within $4.7\%$ against 3D \texttt{Elmer FEM} free-free inertia-disk modal analysis ($1{,}105.2\text{ Hz}$ vs.\ $1{,}160.1\text{ Hz}$), confirms safe operation at 117,000\,RPM.
+  \item \textbf{Prioritized High-Fidelity Roadmap:} (1)~diagnose the 50\% mass-flow deficit on a hex/prism impeller mesh and couple it to the 15-wedge radial diffuser via a \texttt{SU2} mixing-plane interface; (2)~fix the $+44^\circ$-stagger periodic cut on the hex/prism NGV~v4 mesh and run a coupled NGV--rotor stage; (3)~build a 0D/1D transient spool-up model ($35\text{k} \rightarrow 117\text{k RPM}$) once the true 3D compressor map is available; and (4)~upgrade the combustor to a $1/12\text{th}$-sector 2-step kerosene \texttt{reactingFoam} + CHT model to eliminate the $5.55\%$ core temperature clamp.
 \end{itemize}
