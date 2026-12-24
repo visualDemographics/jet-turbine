@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  24 DEC 2026 10:07
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  24 DEC 2026 10:12
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -691,29 +691,51 @@ atched
 
 [16
 
-]) (./chapters/04_phase2_cloud_cfd_fea.tex [17]
+]
+<figures/ch4_blades_and_hex_mesh.png, id=675, 972.7542pt x 332.442pt>
+File: figures/ch4_blades_and_hex_mesh.png Graphic file (type png)
+<use figures/ch4_blades_and_hex_mesh.png>
+Package pdftex.def Info: figures/ch4_blades_and_hex_mesh.png  used on input lin
+e 30.
+(pdftex.def)             Requested size: 451.71432pt x 154.37086pt.
+) (./chapters/04_phase2_cloud_cfd_fea.tex [17 <./figures/ch4_blades_and_hex_mes
+h.png>] [18]
 Chapter 5.
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <12> not available
 (Font)              Font shape `T1/lmtt/b/n' tried instead on input line 18.
-[18
+[19
 
-] [19]
-<figures/phase2_convergence_audit.png, id=705, 990.099pt x 296.307pt>
+] [20]
+<figures/ch5_su2_3d_pressure_velocity.png, id=714, 1020.4524pt x 325.215pt>
+File: figures/ch5_su2_3d_pressure_velocity.png Graphic file (type png)
+<use figures/ch5_su2_3d_pressure_velocity.png>
+Package pdftex.def Info: figures/ch5_su2_3d_pressure_velocity.png  used on inpu
+t line 52.
+(pdftex.def)             Requested size: 456.32817pt x 145.42735pt.
+<figures/phase2_convergence_audit.png, id=716, 990.099pt x 296.307pt>
 File: figures/phase2_convergence_audit.png Graphic file (type png)
 <use figures/phase2_convergence_audit.png>
 Package pdftex.def Info: figures/phase2_convergence_audit.png  used on input li
-ne 59.
+ne 67.
 (pdftex.def)             Requested size: 451.71432pt x 135.1816pt.
- [20 <./figures/phase2_convergence_audit.png>])
-(./chapters/05_conclusions.tex [21]
+ [21 <./figures/ch5_su2_3d_pressure_velocity.png>]
+<figures/ch5_calculix_openfoam_3d_fields.png, id=724, 1011.0573pt x 325.215pt>
+File: figures/ch5_calculix_openfoam_3d_fields.png Graphic file (type png)
+<use figures/ch5_calculix_openfoam_3d_fields.png>
+Package pdftex.def Info: figures/ch5_calculix_openfoam_3d_fields.png  used on i
+nput line 83.
+(pdftex.def)             Requested size: 456.32817pt x 146.78207pt.
+)
+(./chapters/05_conclusions.tex [22 <./figures/phase2_convergence_audit.png> <./
+figures/ch5_calculix_openfoam_3d_fields.png>] [23]
 Chapter 6.
-<figures/closed_loop_cycle_comparison.png, id=720, 969.8634pt x 310.761pt>
+<figures/closed_loop_cycle_comparison.png, id=740, 969.8634pt x 310.761pt>
 File: figures/closed_loop_cycle_comparison.png Graphic file (type png)
 <use figures/closed_loop_cycle_comparison.png>
 Package pdftex.def Info: figures/closed_loop_cycle_comparison.png  used on inpu
 t line 30.
 (pdftex.def)             Requested size: 451.71432pt x 144.73946pt.
-[22
+[24
 
  <./figures/closed_loop_cycle_comparison.png>]
 Overfull \hbox (4.46848pt too wide) in paragraph at lines 48--49
@@ -721,7 +743,7 @@ Overfull \hbox (4.46848pt too wide) in paragraph at lines 48--49
 i-ag-nose the 50% mass-flow deficit on a hex/prism
  []
 
-) (./main.bbl [23]) [24
+) (./main.bbl [25]) [26
 
 ] (./main.aux)
  ***********
@@ -732,10 +754,10 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 4E94E1AD848019AC822BBF1B81D94480;8841.
  ) 
 Here is how much of TeX's memory you used:
- 13536 strings out of 468022
- 215257 string characters out of 5424182
- 652054 words of memory out of 5000000
- 42580 multiletter control sequences out of 15000+600000
+ 13565 strings out of 468022
+ 216348 string characters out of 5424182
+ 654372 words of memory out of 5000000
+ 42604 multiletter control sequences out of 15000+600000
  744401 words of font info for 111 fonts, out of 8000000 for 9000
  430 hyphenation exceptions out of 8191
  74i,14n,79p,2263b,617s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -759,10 +781,10 @@ onts/type1/public/lm/lmsy9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/
 public/lm/lmtk10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/
 lmtt10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symb
 ols/msbm10.pfb>
-Output written on main.pdf (26 pages, 2570653 bytes).
+Output written on main.pdf (28 pages, 4262835 bytes).
 PDF statistics:
- 877 PDF objects out of 1000 (max. 8388607)
- 445 compressed objects within 5 object streams
- 93 named destinations out of 1000 (max. 500000)
- 280 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 897 PDF objects out of 1000 (max. 8388607)
+ 457 compressed objects within 5 object streams
+ 98 named destinations out of 1000 (max. 500000)
+ 295 words of extra memory for PDF output out of 10000 (max. 10000000)
 

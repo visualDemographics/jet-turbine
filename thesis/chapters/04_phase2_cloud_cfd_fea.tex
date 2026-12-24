@@ -45,12 +45,20 @@ $\eta_{tt}$ (Thermo / Euler) & $93.8\%$ / $79.2\%$ & $\mathbf{86.5\%}$ / $\mathb
 \end{tabularx}
 \end{table}
 
-Crucially, \textbf{Run~2f-20k} satisfies every ASME V\&V~20 and Second-Law bound simultaneously: enthalpy-drop power ($20.23\text{ kW}$) and Euler angular-momentum power ($19.54\text{ kW}$) agree within \textbf{3.4\%} ($0.69\text{ kW}$, matching the $-0.33\%$ rothalpy drift), and rotor efficiency ($\mathbf{83.5\text{--}86.5\%}$) sits squarely in the physical $80\text{--}86\%$ window for a $c_{\text{ax}} = 7.5\text{ mm}$ micro-turbine rotor at $\text{Re} \approx 5\times 10^4$. Note that Run~2f-20k was fed an idealized $201.2\text{ kPa}$, $62^\circ$ inlet rather than actual NGV discharge, so $\eta_{tt} = 83.5\%$ represents a \emph{rotor-only} efficiency prior to NGV total-pressure losses.
+Crucially, \textbf{Run~2f-20k} satisfies every ASME V\&V~20 and Second-Law bound simultaneously: enthalpy-drop power ($20.23\text{ kW}$) and Euler angular-momentum power ($19.54\text{ kW}$) agree within \textbf{3.4\%} ($0.69\text{ kW}$, matching the $-0.33\%$ rothalpy drift), and rotor efficiency ($\mathbf{83.5\text{--}86.5\%}$) sits squarely in the physical $80\text{--}86\%$ window for a $c_{\text{ax}} = 7.5\text{ mm}$ micro-turbine rotor at $\text{Re} \approx 5\times 10^4$. \autoref{fig:ch5_su2_3d} visualizes the converged 3D rotor blade surface static pressure, absolute velocity magnitude, and spanwise outlet profiles directly from \texttt{surface\_rot\_tipgap\_jst\_20k.csv}---confirming clean suction-to-pressure blade loading, flat adiabatic core rothalpy ($I/c_p \approx 837\text{ K}$) from 5\% to 90\% span, and localized tip-leakage shear across the $0.20\text{ mm}$ clearance. Note that Run~2f-20k was fed an idealized $201.2\text{ kPa}$, $62^\circ$ inlet rather than actual NGV discharge, so $\eta_{tt} = 83.5\%$ represents a \emph{rotor-only} efficiency prior to NGV total-pressure losses.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/ch5_su2_3d_pressure_velocity.png}
+\caption{Converged 3D \texttt{SU2 v8.1} aerothermal field for the unshrouded 6-layer tip-gap turbine rotor (\textbf{Run~2f-20k}, 117,000\,RPM): (a) 3D blade and hub surface static pressure $P_s$ [kPa]; (b) 3D absolute velocity magnitude $|V|$ [m/s] across inlet, twisted blade, and outlet; (c) hub-to-shroud spanwise profiles of $T_{t5}$, rothalpy $I/c_p$, and exit swirl $\alpha_5$.}
+\label{fig:ch5_su2_3d}
+\end{figure}
 
 \section{Run 2b (Impeller) and Runs 2c/2g (NGV) Turbomachinery Audits}
 
 \begin{itemize}[leftmargin=1.5em]
   \item \textbf{Helical Impeller (Run 2b, 318k wall-refined tets):} Wall refinement lifted 3D mass flow $3.8\times$ ($0.032 \rightarrow 0.122\text{ kg/s}$) and produced a monotonic 117\,kRPM speed line straddling the design OPR ($\text{PR}_{tt} = 1.88 / 2.12 / 2.37$, $\eta_{tt} = 58.4\% / 50.6\% / 42.6\%$; \autoref{fig:phase2_audit}a). However, even at $\text{PR} = 2.12$ ($\eta_{tt} = 50.6\%$), the isolated 318k-tet impeller passes only \textbf{0.095\,kg/s---43\% of the 0.22\,kg/s KJ-66 design flow}. Thus, two distinct effects remain unresolved in the compressor: (1)~isotropic-tet inducer/passage blockage starving mass flow by $\sim 50\%$, and (2)~absence of the 15-wedge radial diffuser needed to recover exit kinetic energy.
+  \item \textbf{100\% Hex/Prism 15-Wedge Radial Diffuser (Run 2h, 16,956 hex/prism cells):} Sequentially coupled to the hex/prism impeller discharge ($197.4\text{ kPa}$, $\alpha_2 = 60.1^\circ$), 8,000 \texttt{JST} iterations converged cleanly to $\log_{10}(\text{rms}[\rho]) = \mathbf{-7.81}$ with \textbf{4.24\%} total-pressure loss ($197.4 \rightarrow 189.1\text{ kPa}$) and swirl deswirling from $60.1^\circ \rightarrow 44.5^\circ$ (mass error $6.38\%$, warranting a 14k extension alongside an \texttt{SA+JST} hex/prism impeller convergence run).
   \item \textbf{Axial Turbine NGV (Runs 2c v3/v4 and 2g):} On isotropic tets, \textbf{NGV v3} (229k tets, \texttt{MUSCL}) passed the $<1.0\%$ engineering mass gate (\textbf{0.76\%} mass error, $\log_{10}(\text{rms}[\rho]) = -7.81$, $\alpha_4 = 48.4^\circ$, $\Delta P_t = 14.0\%$), while \textbf{NGV v4} (403k tets, \texttt{JST}) cut total-pressure loss to \textbf{8.11\%} with $0.28\%$ energy error. An extruded hex/prism NGV attempt (\textbf{Run~2g}, 133k cells) diverged on both \texttt{SST} and \texttt{SA} due to periodic-cut skew across the $+44^\circ$-stagger passage and is explicitly rejected per our \emph{No Fake Physics} gate.
 \end{itemize}
 
@@ -70,6 +78,13 @@ Upgrading the 60$^\circ$ combustor sector to $+37\%$ liner hole area with local 
   \item \textbf{Explicitly Documented Energy-Clamp Artifact:} Even at $T_{\max,\text{limit}} = 3{,}200\text{ K}$, $1{,}687$ stagnant core cells ($1.23\%$ of the mesh) inside \texttt{primaryZone} hit the limiter because volumetric heat injection lacks radiative loss and chemical dissociation, creating a \textbf{5.55\%} 1st-law energy sink ($128.1\text{ kW}$ recovered vs.\ $135.6\text{ kW}$ injected).
 \end{itemize}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/ch5_calculix_openfoam_3d_fields.png}
+\caption{Direct 3D structural FEA and combustor CFD field visualizations: (a) \texttt{CalculiX} Run~1c ($C3D10$) von Mises stress on the 23-blade wheel at 117\,kRPM / 1,027\,K ($p_{95} = 358.9\text{ MPa}$); (b) \texttt{OpenFOAM} Run~3d mid-sector combustor temperature $T$ [K] showing cold cooling annuli, primary flame core, and $939.9\text{ K}$ exit; (c) \texttt{OpenFOAM} Run~3d velocity magnitude $|U|$ [m/s] resolving dilution jets across the 144 liner ports.}
+\label{fig:ch5_ccx_of_3d}
+\end{figure}
+
 \begin{table}[H]
 \centering
 \footnotesize
@@ -87,6 +102,7 @@ Shrouded Rotor (2e) & SU2 v8.1 & $0.434\%$ / $-7.54$ & $W_t=22.03 / 18.60\text{ 
 Combustor (3d) & OpenFOAM & $\mathbf{0.0001\%}$ / $-4.8$ & $T_{\text{out}}=939.9\text{ K}$, $\Delta P=11.11\%$, $\text{PF}=0.341$ & Mass/Flat \textbf{PASS}; $5.55\%$ clamp noted \\
 NGV v3 / v4 (2c) & SU2 v8.1 & $0.76\%$ / $-7.81$ & $\Delta P_t=14.0\%$ (v3) / $8.11\%$ (v4) & Eng.\ mass \textbf{PASS}; Run~2g hex rejected \\
 Impeller (2b) & SU2 v8.1 & Speed line & $\text{PR}=2.12$, $\eta_{tt}=50.6\%$, $\dot{m}=0.095\text{ kg/s}$ & Un-diffused; 43\% of design mass flow \\
+Wedge Diffuser (2h) & SU2 v8.1 & $6.38\%$ / $-7.81$ & $\Delta P_t=4.24\%$, $\alpha: 60.1^\circ \rightarrow 44.5^\circ$ & Hex/prism converged; needs 14k for mass \\
 \bottomrule
 \end{tabularx}
 \end{table}

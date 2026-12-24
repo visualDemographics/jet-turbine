@@ -23,7 +23,14 @@ Early Phase~2 isotropic tetrahedral turbomachinery meshes suffered from severe b
   \item For the unshrouded rotor, extrudes \textbf{6 dedicated prism/hex layers across the $0.20\text{ mm}$ radial tip gap}, guaranteeing exact 1-to-1 conformal periodicity (\texttt{PERIODIC\_1} $\leftrightarrow$ \texttt{PERIODIC\_2}) for \texttt{SU2} \texttt{MARKER\_PERIODIC}.
 \end{enumerate}
 
-\autoref{tab:meshes} summarizes the final verified SI-meter \texttt{Gmsh 5.0.0} meshes used across Phase~2.
+\autoref{fig:ch4_blades_mesh} illustrates the 3D filleted turbine wheel geometry alongside real meridional and blade-to-blade slices of our 100\% hex/prism extruded meshes. \autoref{tab:meshes} summarizes the final verified SI-meter \texttt{Gmsh 5.0.0} meshes used across Phase~2.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/ch4_blades_and_hex_mesh.png}
+\caption{Phase~1.5 3D blade geometry and 100\% hex/prism conformal meshing: (a) 23-blade cast Inconel~713C turbine wheel with 2-tier root fillets; (b) meridional periodic slice of \texttt{fluid\_turbine\_rotor\_tipgap\_prism.su2} showing 22 $\tanh$-clustered spanwise layers plus 6 dedicated layers across the $0.20\text{ mm}$ radial tip gap; (c) 3-passage blade-to-blade slice of the 100\% hex/prism 15-wedge radial diffuser mesh (\texttt{fluid\_diffuser\_24deg\_hex.su2}).}
+\label{fig:ch4_blades_mesh}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -39,7 +46,9 @@ Early Phase~2 isotropic tetrahedral turbomachinery meshes suffered from severe b
 \texttt{shaft\_inertia\_v2.msh} & Elmer FEM & 12,480 & Linear tets (v2.2) with ROSS-matched impeller/turbine inertia disks \\
 \texttt{fluid\_turbine\_rotor\_shrouded\_prism.su2} & SU2 v8.1 & 73,560 & \textbf{100\% hex/prism} ($0$ tets), 1:1 periodic (1,152 faces), shrouded \\
 \texttt{fluid\_turbine\_rotor\_tipgap\_prism.su2} & SU2 v8.1 & 87,926 & \textbf{100\% hex/prism} ($0$ tets), 22 span + 6 tip-gap layers ($0.20\text{ mm}$) \\
-\texttt{fluid\_impeller\_60deg\_refined.su2} & SU2 v8.1 & 318,262 & Wall-refined conformal 1:1 periodic helical impeller ($60^\circ$ sector) \\
+\texttt{fluid\_impeller\_60deg\_hex.su2} & SU2 v8.1 & 92,466 & \textbf{100\% hex/prism} ($0$ tets, $0$ orphans), 1:1 periodic ($60^\circ$, $1.2\times 10^{-7}\text{ m}$) \\
+\texttt{fluid\_diffuser\_24deg\_hex.su2} & SU2 v8.1 & 16,956 & \textbf{100\% hex/prism} ($0$ tets, $0$ orphans), 15-wedge ($24^\circ$, $2.7\times 10^{-10}\text{ m}$) \\
+\texttt{fluid\_impeller\_60deg\_refined.su2} & SU2 v8.1 & 318,262 & Wall-refined conformal 1:1 periodic helical impeller ($60^\circ$ sector, tets) \\
 \texttt{fluid\_ngv\_v3\_24deg.su2} & SU2 v8.1 & 229,000 & Conformal 1:1 periodic $24^\circ$ NGV v3 sector (v4: 403k tets) \\
 \texttt{fluid\_combustor\_60deg\_v4\_v2.msh} & OpenFOAM & 137,000 & Sealed NGV exit, $+37\%$ hole area, $0.25\text{ mm}$ local port refinement \\
 \bottomrule
