@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  23 DEC 2026 18:48
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.6)  24 DEC 2026 10:07
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -616,47 +616,68 @@ File: figures/cad_cold_section_views.png Graphic file (type png)
 Package pdftex.def Info: figures/cad_cold_section_views.png  used on input line
  66.
 (pdftex.def)             Requested size: 451.71432pt x 418.0873pt.
- [6] [7 <./figures/cad_cold_section_views.png>]
-<figures/cad_hot_section_views.png, id=235, 843.75224pt x 772.5663pt>
+ [6]
+<figures/iso_dwg_01_cold_section.pdf, id=229, 859.29031pt x 612.12692pt>
+File: figures/iso_dwg_01_cold_section.pdf Graphic file (type pdf)
+<use figures/iso_dwg_01_cold_section.pdf>
+Package pdftex.def Info: figures/iso_dwg_01_cold_section.pdf  used on input lin
+e 73.
+(pdftex.def)             Requested size: 456.32817pt x 325.07019pt.
+ [7 <./figures/cad_cold_section_views.png>]
+<figures/cad_hot_section_views.png, id=236, 843.75224pt x 772.5663pt>
 File: figures/cad_hot_section_views.png Graphic file (type png)
 <use figures/cad_hot_section_views.png>
 Package pdftex.def Info: figures/cad_hot_section_views.png  used on input line 
-83.
+90.
 (pdftex.def)             Requested size: 451.71432pt x 413.59592pt.
- [8 <./figures/cad_hot_section_views.png>]
-Overfull \hbox (21.23323pt too wide) in paragraph at lines 94--94
+ [8 <./figures/iso_dwg_01_cold_section.pdf>]
+<figures/iso_dwg_02_hot_section.pdf, id=364, 859.29031pt x 612.12692pt>
+File: figures/iso_dwg_02_hot_section.pdf Graphic file (type pdf)
+<use figures/iso_dwg_02_hot_section.pdf>
+Package pdftex.def Info: figures/iso_dwg_02_hot_section.pdf  used on input line
+ 97.
+(pdftex.def)             Requested size: 456.32817pt x 325.07019pt.
+ [9 <./figures/cad_hot_section_views.png>]
+Overfull \hbox (21.23323pt too wide) in paragraph at lines 108--108
 []\T1/lmr/bx/n/14.4 Structural Con-tain-ment, Bear-ing Sup-port, and Ex-haust P
 ropul-
  []
 
-<figures/cad_casing_nozzle_views.png, id=243, 829.6596pt x 772.5663pt>
+<figures/cad_casing_nozzle_views.png, id=371, 829.6596pt x 772.5663pt>
 File: figures/cad_casing_nozzle_views.png Graphic file (type png)
 <use figures/cad_casing_nozzle_views.png>
 Package pdftex.def Info: figures/cad_casing_nozzle_views.png  used on input lin
-e 100.
+e 114.
 (pdftex.def)             Requested size: 451.71432pt x 420.62181pt.
-[9]) (./chapters/02_phase1_physics.tex [10 <./figures/cad_casing_nozzle_views.p
-ng>]
+[10 <./figures/iso_dwg_02_hot_section.pdf>]
+<figures/iso_dwg_03_containment.pdf, id=503, 859.29031pt x 612.12692pt>
+File: figures/iso_dwg_03_containment.pdf Graphic file (type pdf)
+<use figures/iso_dwg_03_containment.pdf>
+Package pdftex.def Info: figures/iso_dwg_03_containment.pdf  used on input line
+ 121.
+(pdftex.def)             Requested size: 456.32817pt x 325.07019pt.
+ [11 <./figures/cad_casing_nozzle_views.png>]) (./chapters/02_phase1_physics.te
+x [12 <./figures/iso_dwg_03_containment.pdf>]
 Chapter 3.
 
 Underfull \hbox (badness 10000) in alignment at lines 23--23
 [][][][][][][] 
  []
 
-<figures/cycle_sweeps.png, id=256, 794.97pt x 578.16pt>
+<figures/cycle_sweeps.png, id=642, 794.97pt x 578.16pt>
 File: figures/cycle_sweeps.png Graphic file (type png)
 <use figures/cycle_sweeps.png>
 Package pdftex.def Info: figures/cycle_sweeps.png  used on input line 28.
 (pdftex.def)             Requested size: 437.88684pt x 318.47418pt.
-[11
+[13
 
 ]
-<figures/campbell_diagram.png, id=269, 867.24pt x 361.35pt>
+<figures/campbell_diagram.png, id=654, 867.24pt x 361.35pt>
 File: figures/campbell_diagram.png Graphic file (type png)
 <use figures/campbell_diagram.png>
 Package pdftex.def Info: figures/campbell_diagram.png  used on input line 45.
 (pdftex.def)             Requested size: 424.05934pt x 176.69362pt.
-) (./chapters/03_cad_meshing.tex [12 <./figures/cycle_sweeps.png>] [13 <./figur
+) (./chapters/03_cad_meshing.tex [14 <./figures/cycle_sweeps.png>] [15 <./figur
 es/campbell_diagram.png>]
 Chapter 4.
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <14.4> not available
@@ -668,31 +689,31 @@ Overfull \hbox (17.15062pt too wide) in paragraph at lines 14--15
 atched
  []
 
-[14
+[16
 
-]) (./chapters/04_phase2_cloud_cfd_fea.tex [15]
+]) (./chapters/04_phase2_cloud_cfd_fea.tex [17]
 Chapter 5.
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <12> not available
 (Font)              Font shape `T1/lmtt/b/n' tried instead on input line 18.
-[16
+[18
 
-] [17]
-<figures/phase2_convergence_audit.png, id=321, 990.099pt x 296.307pt>
+] [19]
+<figures/phase2_convergence_audit.png, id=705, 990.099pt x 296.307pt>
 File: figures/phase2_convergence_audit.png Graphic file (type png)
 <use figures/phase2_convergence_audit.png>
 Package pdftex.def Info: figures/phase2_convergence_audit.png  used on input li
 ne 59.
 (pdftex.def)             Requested size: 451.71432pt x 135.1816pt.
- [18 <./figures/phase2_convergence_audit.png>])
-(./chapters/05_conclusions.tex [19]
+ [20 <./figures/phase2_convergence_audit.png>])
+(./chapters/05_conclusions.tex [21]
 Chapter 6.
-<figures/closed_loop_cycle_comparison.png, id=336, 969.8634pt x 310.761pt>
+<figures/closed_loop_cycle_comparison.png, id=720, 969.8634pt x 310.761pt>
 File: figures/closed_loop_cycle_comparison.png Graphic file (type png)
 <use figures/closed_loop_cycle_comparison.png>
 Package pdftex.def Info: figures/closed_loop_cycle_comparison.png  used on inpu
 t line 30.
 (pdftex.def)             Requested size: 451.71432pt x 144.73946pt.
-[20
+[22
 
  <./figures/closed_loop_cycle_comparison.png>]
 Overfull \hbox (4.46848pt too wide) in paragraph at lines 48--49
@@ -700,7 +721,7 @@ Overfull \hbox (4.46848pt too wide) in paragraph at lines 48--49
 i-ag-nose the 50% mass-flow deficit on a hex/prism
  []
 
-) (./main.bbl [21]) [22
+) (./main.bbl [23]) [24
 
 ] (./main.aux)
  ***********
@@ -711,10 +732,10 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 4E94E1AD848019AC822BBF1B81D94480;8841.
  ) 
 Here is how much of TeX's memory you used:
- 13507 strings out of 468022
- 214212 string characters out of 5424182
- 651436 words of memory out of 5000000
- 42556 multiletter control sequences out of 15000+600000
+ 13536 strings out of 468022
+ 215257 string characters out of 5424182
+ 652054 words of memory out of 5000000
+ 42580 multiletter control sequences out of 15000+600000
  744401 words of font info for 111 fonts, out of 8000000 for 9000
  430 hyphenation exceptions out of 8191
  74i,14n,79p,2263b,617s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -738,10 +759,10 @@ onts/type1/public/lm/lmsy9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/
 public/lm/lmtk10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/
 lmtt10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symb
 ols/msbm10.pfb>
-Output written on main.pdf (24 pages, 2095459 bytes).
+Output written on main.pdf (26 pages, 2570653 bytes).
 PDF statistics:
- 490 PDF objects out of 1000 (max. 8388607)
- 391 compressed objects within 4 object streams
- 88 named destinations out of 1000 (max. 500000)
- 265 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 877 PDF objects out of 1000 (max. 8388607)
+ 445 compressed objects within 5 object streams
+ 93 named destinations out of 1000 (max. 500000)
+ 280 words of extra memory for PDF output out of 10000 (max. 10000000)
 
