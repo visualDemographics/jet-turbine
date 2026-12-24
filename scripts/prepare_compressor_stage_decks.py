@@ -23,7 +23,7 @@ def _impeller_cfg(
     lines = [
         f"% SU2 v8.1 Priority 1: 100% Hex/Prism Helical 6+6 Impeller (117k RPM, {tag}, {stage})",
         "SOLVER = RANS",
-        "KIND_TURB_MODEL = SST",
+        "KIND_TURB_MODEL = SA",
         "MATH_PROBLEM = DIRECT",
         "MESH_FILENAME = fluid_impeller_60deg_hex.su2",
         "MESH_FORMAT = SU2",
@@ -40,8 +40,9 @@ def _impeller_cfg(
         "MARKER_INLET = ( INLET, 288.15, 100311.42, 0.0, 0.0, 1.0 )",
         f"MARKER_OUTLET = ( OUTLET, {ps_out_pa:.2f} )",
         "MARKER_PERIODIC = ( PERIODIC_1, PERIODIC_2, 0.0, 0.0, 0.0, 0.0, 0.0, 60.000000, 0.0, 0.0, 0.0 )",
+        "MARKER_EULER = ( VANELESS_WALL )",
         "MARKER_HEATFLUX = ( WALL, 0.0, SHROUD, 0.0 )",
-        "MARKER_PLOTTING = ( INLET, OUTLET, WALL, SHROUD )",
+        "MARKER_PLOTTING = ( INLET, OUTLET, WALL, SHROUD, VANELESS_WALL )",
         "TIME_DISCRE_FLOW = EULER_IMPLICIT",
         "CONV_NUM_METHOD_TURB = SCALAR_UPWIND",
         "LINEAR_SOLVER = FGMRES",
@@ -55,7 +56,7 @@ def _impeller_cfg(
         f"CONV_NUM_METHOD_FLOW = {conv}",
     ]
     if conv == "JST":
-        lines.append("JST_SENSOR_COEFF = ( 0.5, 0.03 )")
+        lines.append("JST_SENSOR_COEFF = ( 0.5, 0.04 )")
     if muscl is not None:
         lines.append(f"MUSCL_FLOW = {muscl}")
     lines += [
@@ -77,19 +78,22 @@ def main() -> None:
     for f in list(out_dir.glob("*.cfg")) + list(out_dir.glob("*.done")):
         f.unlink()
 
-    # Design-point 18k ASME V&V 20 convergence run (CFL=0.20, JST=(0.5, 0.03))
-    tag, ps = "ps132", 132000.0
+    # Design-point 18.5k ASME V&V 20 run (r_out=46mm, VANELESS_WALL slip, Ps4=148 kPa, SA+JST(0.5,0.04), CFL=0.20)
+    tag, ps = "ps148", 148000.0
     (out_dir / f"imp_{tag}_s1.cfg").write_text(
-        _impeller_cfg(ps, "s1", 4000, restart_sol=None, cfl=0.25, conv="ROE", muscl="NO", tag=f"imp_{tag}")
+        _impeller_cfg(ps, "s1", 500, restart_sol=None, cfl=0.20, conv="ROE", muscl="NO", tag=f"imp_{tag}")
     )
-    (out_dir / f"imp_{tag}_jst14k.cfg").write_text(
-        _impeller_cfg(ps, "jst14k", 10000, restart_sol=f"restart_imp_{tag}_s1.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
+    (out_dir / f"imp_{tag}_jst8k.cfg").write_text(
+        _impeller_cfg(ps, "jst8k", 8000, restart_sol=f"restart_imp_{tag}_s1.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
     )
-    (out_dir / f"imp_{tag}_jst16k.cfg").write_text(
-        _impeller_cfg(ps, "jst16k", 2000, restart_sol=f"restart_imp_{tag}_jst14k.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
+    (out_dir / f"imp_{tag}_jst12k.cfg").write_text(
+        _impeller_cfg(ps, "jst12k", 4000, restart_sol=f"restart_imp_{tag}_jst8k.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
+    )
+    (out_dir / f"imp_{tag}_jst15k.cfg").write_text(
+        _impeller_cfg(ps, "jst15k", 3000, restart_sol=f"restart_imp_{tag}_jst12k.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
     )
     (out_dir / f"imp_{tag}_jst18k.cfg").write_text(
-        _impeller_cfg(ps, "jst18k", 2000, restart_sol=f"restart_imp_{tag}_jst16k.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
+        _impeller_cfg(ps, "jst18k", 3000, restart_sol=f"restart_imp_{tag}_jst15k.dat", cfl=0.20, conv="JST", tag=f"imp_{tag}")
     )
 
     couple_py = '''"""Extract mass-averaged impeller exit state and generate coupled 15-wedge diffuser SU2 cfg."""
@@ -98,7 +102,7 @@ import csv, math, pathlib
 gamma, R = 1.3964, 287.050
 cp = gamma * R / (gamma - 1.0)
 csv_p = None
-for cand in ["surface_imp_ps132_jst18k.csv", "surface_imp_ps132_jst16k.csv", "surface_imp_ps132_jst14k.csv", "surface_imp_ps132_s1.csv"]:
+for cand in ["surface_imp_ps132_jst14k.csv", "surface_imp_ps132_jst12k.csv", "surface_imp_ps132_jst10k.csv", "surface_imp_ps132_s1.csv"]:
     p = pathlib.Path(cand)
     if p.exists():
         csv_p = p
@@ -218,18 +222,14 @@ run_case() {
   touch "${tag}.done"
 }
 
-run_case "imp_ps132_s1.cfg"
-if [ -f "restart_imp_ps132_s1.dat" ]; then run_case "imp_ps132_jst14k.cfg"; fi
-if [ -f "restart_imp_ps132_jst14k.dat" ]; then run_case "imp_ps132_jst16k.cfg"; fi
-if [ -f "restart_imp_ps132_jst16k.dat" ]; then run_case "imp_ps132_jst18k.cfg"; fi
-
-python3 couple_diffuser.py || echo "[WARN] couple_diffuser.py failed"
-if [ -f "diff_s1.cfg" ]; then run_case "diff_s1.cfg"; fi
-if [ -f "restart_diff_s1.dat" ]; then run_case "diff_jst12k.cfg"; fi
-if [ -f "restart_diff_jst12k.dat" ]; then run_case "diff_jst14k.cfg"; fi
+run_case "imp_ps148_s1.cfg"
+if [ -f "restart_imp_ps148_s1.dat" ]; then run_case "imp_ps148_jst8k.cfg"; fi
+if [ -f "restart_imp_ps148_jst8k.dat" ]; then run_case "imp_ps148_jst12k.cfg"; fi
+if [ -f "restart_imp_ps148_jst12k.dat" ]; then run_case "imp_ps148_jst15k.cfg"; fi
+if [ -f "restart_imp_ps148_jst15k.dat" ]; then run_case "imp_ps148_jst18k.cfg"; fi
 
 touch .done
-echo "=== Priority 1 Compressor Stage 18k+14k COMPLETE ==="
+echo "=== Priority 1 Impeller (Rounded-TE, Zero-Skew, Ps4=148kPa, SA+JST) COMPLETE ==="
 """
     sh_path = out_dir / "run_remote.sh"
     sh_path.write_text(run_sh)

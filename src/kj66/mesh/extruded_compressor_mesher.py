@@ -28,17 +28,22 @@ def _tanh_cluster(n: int, beta: float = 1.8) -> np.ndarray:
     return 0.5 * (1.0 + np.tanh(beta * xi) / np.tanh(beta))
 
 
-def _impeller_meridional(s: float, geom: FlowpathGeometry) -> tuple[float, float, float, float]:
+def _impeller_meridional(
+    s: float,
+    geom: FlowpathGeometry,
+    r_out_m: float = 0.0355,
+    s_out_max: float = 1.15,
+) -> tuple[float, float, float, float]:
     """Return (r_hub, z_hub, r_shroud, z_shroud) in meters along meridional coordinate s in [0, 1].
     s < 0: upstream inlet duct (-10 mm .. z_le)
     0 <= s <= 1: bladed impeller passage (z_le .. r2=33.0 mm)
-    s > 1: vaneless radial exit (r2=33.0 mm .. r_out=36.0 mm)
+    s > 1: vaneless radial exit (r2=33.0 mm .. r_out_m=35.5 mm, matching diffuser LE r=36.0 mm)
     """
     c = geom.compressor
     r1_h = c.r1_hub_m  # 0.00675 m
     r1_t = c.r1_tip_m + c.tip_clearance_m  # 0.0233 m (exact 0.20 mm tip clearance)
     r2 = c.r2_tip_m  # 0.0330 m
-    r_out = c.diffuser_r3_m  # 0.0360 m
+    r_out = r_out_m  # 35.5 mm vaneless exit (r_out/r2 = 1.076, eliminates vaneless backflow)
     b2 = max(0.0042, min(0.0062, c.b2_exit_m + 0.0008))  # ~0.00472 m
     l_tot = c.axial_length_m  # 0.0310 m
     l_blade = c.blade_axial_length_m  # 0.0225 m
@@ -62,8 +67,8 @@ def _impeller_meridional(s: float, geom: FlowpathGeometry) -> tuple[float, float
         z_s = z_le + (z_back - b2 - z_le) * math.sin(th)
         return r_h, z_h, r_s, z_s
     else:
-        # Vaneless radial exit: s in [1, 1.15] -> r in [r2, r_out]
-        frac = max(0.0, min(1.0, (s - 1.0) / 0.15))
+        # Vaneless radial exit: s in [1, s_out_max] -> r in [r2=33 mm, r_out_m]
+        frac = max(0.0, min(1.0, (s - 1.0) / max(s_out_max - 1.0, 1e-6)))
         r = r2 + frac * (r_out - r2)
         return r, z_back, r, z_back - b2
 
@@ -95,29 +100,33 @@ def _make_2d_blade_loop(
     th_arr: np.ndarray,
     t_max_rad: float,
     dtheta_offset: float = 0.0,
-) -> tuple[list[int], int]:
-    """Create a closed smooth blade airfoil loop in 2D (s, theta) space and return (curve_tags, loop_tag)."""
+    sx: float = 1.0,
+    sy: float = 1.0,
+) -> tuple[list[int], int, list[int]]:
+    """Create a smooth closed airfoil loop with true elliptical LE & TE (sqrt(sin(pi*u)))
+    and return (curve_tags, loop_tag, [p_le, p_te]) for Gmsh FanPointsList O-grid wrapping.
+    """
     n = len(s_arr)
-    # Smooth NACA-like rounded LE + finite TE thickness distribution in radians
     u = np.linspace(0.0, 1.0, n)
-    half_t = 0.5 * t_max_rad * (0.35 + 1.30 * np.sqrt(np.maximum(u, 1e-4)) * (1.0 - 0.65 * u))
+    # True elliptical nose & tail (infinite slope at u=0,1 -> rounded circle, zero sharp cusp!)
+    half_t = 0.5 * t_max_rad * np.sqrt(np.maximum(np.sin(math.pi * u), 0.0))
 
-    pts_upper = []
-    pts_lower = []
-    for k in range(n):
-        pts_upper.append((float(s_arr[k]), float(th_arr[k] + dtheta_offset + half_t[k])))
-        pts_lower.append((float(s_arr[k]), float(th_arr[k] + dtheta_offset - half_t[k])))
+    p_le = gmsh.model.geo.addPoint(float(sx * s_arr[0]), float(sy * (th_arr[0] + dtheta_offset)), 0.0)
+    p_te = gmsh.model.geo.addPoint(float(sx * s_arr[-1]), float(sy * (th_arr[-1] + dtheta_offset)), 0.0)
 
-    # Leading edge point (single rounded point at s_arr[0])
-    p_le = gmsh.model.geo.addPoint(float(s_arr[0] - 0.008), float(th_arr[0] + dtheta_offset), 0.0)
-    up_tags = [p_le] + [gmsh.model.geo.addPoint(x, y, 0.0) for x, y in pts_upper[1:]]
-    lo_tags = [gmsh.model.geo.addPoint(x, y, 0.0) for x, y in reversed(pts_lower[1:])] + [p_le]
+    up_mid = [
+        gmsh.model.geo.addPoint(float(sx * s_arr[k]), float(sy * (th_arr[k] + dtheta_offset + half_t[k])), 0.0)
+        for k in range(1, n - 1)
+    ]
+    lo_mid = [
+        gmsh.model.geo.addPoint(float(sx * s_arr[k]), float(sy * (th_arr[k] + dtheta_offset - half_t[k])), 0.0)
+        for k in range(n - 2, 0, -1)
+    ]
 
-    c_up = gmsh.model.geo.addSpline(up_tags)
-    c_te = gmsh.model.geo.addLine(up_tags[-1], lo_tags[0])
-    c_lo = gmsh.model.geo.addSpline(lo_tags)
-    loop = gmsh.model.geo.addCurveLoop([c_up, c_te, c_lo])
-    return [c_up, c_te, c_lo], loop
+    c_up = gmsh.model.geo.addSpline([p_le] + up_mid + [p_te])
+    c_lo = gmsh.model.geo.addSpline([p_te] + lo_mid + [p_le])
+    loop = gmsh.model.geo.addCurveLoop([c_up, c_lo])
+    return [c_up, c_lo], loop, [p_le, p_te]
 
 
 def _write_su2_hex_prism(
@@ -154,6 +163,7 @@ def _extrude_2d_to_3d_su2(
     out_path: Path,
     hub_marker: str = "WALL",
     shroud_marker: str = "SHROUD",
+    r_vaneless_split_m: float | None = None,
 ) -> dict[str, int]:
     """Extract 2D quad/tri mesh from active Gmsh model, extrude across n_span tanh-clustered
     layers, map each (u, v, eta) -> (x, y, z) via map_point_fn, and export 100% hex/prism SU2 mesh.
@@ -223,29 +233,24 @@ def _extrude_2d_to_3d_su2(
                 vol_elems.append((13, [b0 + n0, b0 + n1, b0 + n2,
                                        b1 + n0, b1 + n1, b1 + n2]))
 
-    # Check element orientation (positive volume via Jacobian sign of first element)
+    # Enforce positive Jacobian orientation PER ELEMENT (fixes opposite winding between BL quads & core quads!)
     def _tet_vol(p0, p1, p2, p3):
         return float(np.dot(np.cross(p1 - p0, p2 - p0), p3 - p0)) / 6.0
 
-    neg_count = 0
+    fixed_elems: list[tuple[int, list[int]]] = []
     for vtk_t, nodes in vol_elems:
         if vtk_t == 12:
             v = _tet_vol(coords_3d[nodes[0]], coords_3d[nodes[1]], coords_3d[nodes[3]], coords_3d[nodes[4]])
+            if v < 0.0:
+                nodes = [nodes[0], nodes[3], nodes[2], nodes[1],
+                         nodes[4], nodes[7], nodes[6], nodes[5]]
         else:
             v = _tet_vol(coords_3d[nodes[0]], coords_3d[nodes[1]], coords_3d[nodes[2]], coords_3d[nodes[3]])
-        if v < 0.0:
-            neg_count += 1
-    if neg_count > len(vol_elems) // 2:
-        # Flip bottom/top winding globally
-        flipped = []
-        for vtk_t, nodes in vol_elems:
-            if vtk_t == 12:
-                flipped.append((12, [nodes[0], nodes[3], nodes[2], nodes[1],
-                                     nodes[4], nodes[7], nodes[6], nodes[5]]))
-            else:
-                flipped.append((13, [nodes[0], nodes[2], nodes[1],
-                                     nodes[3], nodes[5], nodes[4]]))
-        vol_elems = flipped
+            if v < 0.0:
+                nodes = [nodes[0], nodes[2], nodes[1],
+                         nodes[3], nodes[5], nodes[4]]
+        fixed_elems.append((vtk_t, nodes))
+    vol_elems = fixed_elems
 
     # Build boundary markers
     markers: dict[str, list[tuple[int, list[int]]]] = {}
@@ -258,16 +263,169 @@ def _extrude_2d_to_3d_su2(
                 mel.append((9, [b0 + a, b0 + b, b1 + b, b1 + a]))
         markers.setdefault(mname, []).extend(mel)
 
-    # Hub (eta=0) and Shroud (eta=1) endwalls
+    # Hub (eta=0) and Shroud (eta=1) endwalls — optionally split r > r_vaneless_split into VANELESS_WALL (slip)
     hub_faces = []
     shr_faces = []
+    vaneless_faces = []
     b_top = n_span * n2d
     for f in faces_2d:
         vtk_f = 9 if len(f) == 4 else 5
-        hub_faces.append((vtk_f, list(f)))
-        shr_faces.append((vtk_f, [b_top + idx for idx in f]))
+        f_top = [b_top + idx for idx in f]
+        if r_vaneless_split_m is not None:
+            pts_h = coords_3d[f]
+            r_h_mean = float(np.mean(np.hypot(pts_h[:, 0], pts_h[:, 1])))
+            pts_s = coords_3d[f_top]
+            r_s_mean = float(np.mean(np.hypot(pts_s[:, 0], pts_s[:, 1])))
+            if r_h_mean > r_vaneless_split_m:
+                vaneless_faces.append((vtk_f, list(f)))
+            else:
+                hub_faces.append((vtk_f, list(f)))
+            if r_s_mean > r_vaneless_split_m:
+                vaneless_faces.append((vtk_f, f_top))
+            else:
+                shr_faces.append((vtk_f, f_top))
+        else:
+            hub_faces.append((vtk_f, list(f)))
+            shr_faces.append((vtk_f, f_top))
     markers.setdefault(hub_marker, []).extend(hub_faces)
     markers.setdefault(shroud_marker, []).extend(shr_faces)
+    if vaneless_faces:
+        markers["VANELESS_WALL"] = vaneless_faces
+
+    counts = _write_su2_hex_prism(out_path, coords_3d, vol_elems, markers)
+    counts["TOTAL_VOL_ELEMS"] = len(vol_elems)
+    counts["TOTAL_NODES"] = len(coords_3d)
+    counts["N_HEX"] = sum(1 for t, _ in vol_elems if t == 12)
+    counts["N_PRISM"] = sum(1 for t, _ in vol_elems if t == 13)
+    return counts
+
+
+def _extrude_2d_to_3d_su2_with_tipgap(
+    n_span: int,
+    n_gap: int,
+    gap_eta_frac: float,
+    beta_span: float,
+    map_point_fn,
+    pass_surf_tag: int,
+    cap_surf_tags: list[int],
+    curve_groups: dict[str, list[int]],
+    blade_marker: str,
+    out_path: Path,
+    hub_marker: str = "WALL",
+    shroud_marker: str = "SHROUD",
+) -> dict[str, int]:
+    """Extrude 2D passage (k=0..n_span-1) + conformal 6-layer tip clearance (k=n_span..n_span+n_gap-1)
+    across both passage and blade-tip caps, compacting out unreferenced nodes (0 orphans, 0 neg_vol).
+    """
+    node_tags, node_coords, _ = gmsh.model.mesh.getNodes()
+    node_coords = node_coords.reshape(-1, 3)
+    raw_tag_to_coord = {int(t): node_coords[i] for i, t in enumerate(node_tags)}
+
+    def _get_surf_faces(stag: int) -> list[list[int]]:
+        ets, _, ens = gmsh.model.mesh.getElements(dim=2, tag=stag)
+        out_f: list[list[int]] = []
+        for et, en in zip(ets, ens):
+            if et == 2:
+                out_f.extend([int(t) for t in row] for row in en.reshape(-1, 3))
+            elif et == 3:
+                out_f.extend([int(t) for t in row] for row in en.reshape(-1, 4))
+        return out_f
+
+    raw_pass = _get_surf_faces(pass_surf_tag)
+    raw_caps = []
+    for cs in cap_surf_tags:
+        raw_caps.extend(_get_surf_faces(cs))
+
+    used_2d = sorted({t for f in (raw_pass + raw_caps) for t in f})
+    tag_to_2d = {t: i for i, t in enumerate(used_2d)}
+    n2d = len(used_2d)
+    coords_2d = np.array([raw_tag_to_coord[t] for t in used_2d], dtype=np.float64)
+    faces_pass = [[tag_to_2d[t] for t in f] for f in raw_pass]
+    faces_caps = [[tag_to_2d[t] for t in f] for f in raw_caps]
+
+    bdy_edges: dict[str, list[tuple[int, int]]] = {k: [] for k in curve_groups}
+    for mname, ctags in curve_groups.items():
+        for ct in ctags:
+            ets, _, ens = gmsh.model.mesh.getElements(dim=1, tag=ct)
+            for et, en in zip(ets, ens):
+                if et == 1:
+                    for a, b in en.reshape(-1, 2):
+                        bdy_edges[mname].append((tag_to_2d[int(a)], tag_to_2d[int(b)]))
+
+    # Spanwise eta distribution: [0 .. eta_tip] in n_span layers, [eta_tip .. 1.0] in n_gap layers
+    eta_tip = 1.0 - gap_eta_frac
+    etas_main = eta_tip * _tanh_cluster(n_span, beta=beta_span)
+    etas_gap = eta_tip + gap_eta_frac * _tanh_cluster(n_gap, beta=1.3)[1:]
+    etas = np.concatenate([etas_main, etas_gap])
+    n_tot = n_span + n_gap
+
+    full_coords = np.zeros(((n_tot + 1) * n2d, 3), dtype=np.float64)
+    u2d, v2d = coords_2d[:, 0], coords_2d[:, 1]
+    for k, eta in enumerate(etas):
+        base = k * n2d
+        for i in range(n2d):
+            full_coords[base + i] = map_point_fn(float(u2d[i]), float(v2d[i]), float(eta))
+
+    raw_vols: list[tuple[int, list[int]]] = []
+    for k in range(n_tot):
+        b0, b1 = k * n2d, (k + 1) * n2d
+        layer_faces = faces_pass if k < n_span else (faces_pass + faces_caps)
+        for f in layer_faces:
+            if len(f) == 4:
+                n0, n1, n2, n3 = f
+                raw_vols.append((12, [b0 + n0, b0 + n1, b0 + n2, b0 + n3,
+                                      b1 + n0, b1 + n1, b1 + n2, b1 + n3]))
+            else:
+                n0, n1, n2 = f
+                raw_vols.append((13, [b0 + n0, b0 + n1, b0 + n2,
+                                      b1 + n0, b1 + n1, b1 + n2]))
+
+    # Compact 3D node IDs (removes unused cap nodes at k < n_span so ORPHANS == 0!)
+    used_3d = sorted({nd for _, ns in raw_vols for nd in ns})
+    old_to_new = {old: new for new, old in enumerate(used_3d)}
+    coords_3d = full_coords[used_3d]
+
+    def _tet_vol(p0, p1, p2, p3):
+        return float(np.dot(np.cross(p1 - p0, p2 - p0), p3 - p0)) / 6.0
+
+    vol_elems: list[tuple[int, list[int]]] = []
+    for vtk_t, nodes in raw_vols:
+        ns = [old_to_new[nd] for nd in nodes]
+        if vtk_t == 12:
+            v = _tet_vol(coords_3d[ns[0]], coords_3d[ns[1]], coords_3d[ns[3]], coords_3d[ns[4]])
+            if v < 0.0:
+                ns = [ns[0], ns[3], ns[2], ns[1], ns[4], ns[7], ns[6], ns[5]]
+        else:
+            v = _tet_vol(coords_3d[ns[0]], coords_3d[ns[1]], coords_3d[ns[2]], coords_3d[ns[3]])
+            if v < 0.0:
+                ns = [ns[0], ns[2], ns[1], ns[3], ns[5], ns[4]]
+        vol_elems.append((vtk_t, ns))
+
+    # Build boundary markers
+    markers: dict[str, list[tuple[int, list[int]]]] = {}
+    for mname, edges in bdy_edges.items():
+        # Blade walls only exist on k = 0 .. n_span-1; outer markers span all k = 0 .. n_tot-1
+        k_end = n_span if mname == blade_marker else n_tot
+        mel = []
+        for k in range(k_end):
+            b0, b1 = k * n2d, (k + 1) * n2d
+            for a, b in edges:
+                mel.append((9, [old_to_new[b0 + a], old_to_new[b0 + b],
+                                old_to_new[b1 + b], old_to_new[b1 + a]]))
+        markers.setdefault(mname, []).extend(mel)
+
+    # Hub (k=0, passage only), Blade tip caps (k=n_span, caps only -> WALL), Shroud (k=n_tot, pass + caps -> SHROUD)
+    for f in faces_pass:
+        vtk_f = 9 if len(f) == 4 else 5
+        markers.setdefault(hub_marker, []).append((vtk_f, [old_to_new[idx] for idx in f]))
+    b_tip = n_span * n2d
+    for f in faces_caps:
+        vtk_f = 9 if len(f) == 4 else 5
+        markers.setdefault(blade_marker, []).append((vtk_f, [old_to_new[b_tip + idx] for idx in f]))
+    b_top = n_tot * n2d
+    for f in (faces_pass + faces_caps):
+        vtk_f = 9 if len(f) == 4 else 5
+        markers.setdefault(shroud_marker, []).append((vtk_f, [old_to_new[b_top + idx] for idx in f]))
 
     counts = _write_su2_hex_prism(out_path, coords_3d, vol_elems, markers)
     counts["TOTAL_VOL_ELEMS"] = len(vol_elems)
@@ -280,31 +438,41 @@ def _extrude_2d_to_3d_su2(
 def generate_impeller_hex_mesh(
     geom: FlowpathGeometry,
     out_path: Path,
-    n_span: int = 20,
+    n_span: int = 22,
+    r_out_m: float = 0.0355,
+    tip_gap_mm: float = 0.0,
+    n_gap: int = 6,
 ) -> dict[str, int]:
-    """Generate a 100% hex/prism (0-tet) 60-deg helical 6+6 centrifugal impeller mesh."""
+    """Generate a 100% hex/prism (0-tet) 60-deg helical 6+6 centrifugal impeller mesh.
+    Supports truncated vaneless exit r_out_m=35.5 mm and optional conformal 6-layer tip clearance.
+    """
     c = geom.compressor
     pitch_rad = 2.0 * math.pi / c.z_main  # 60 deg = 1.0472 rad
     s_grid, th_grid = _impeller_blade_camber(geom)
     # Periodic boundary follows blade camber shifted by +/- 0.25*pitch so main blade sits cleanly
     # at 0.25*pitch and splitter sits at 0.75*pitch (neither crosses PERIODIC_1 or PERIODIC_2!)
     s_in = -0.45
-    s_out = 1.15
+    s_out = 1.15 if r_out_m <= 0.038 else 1.50
 
     # Build smooth periodic curve theta_per(s) from s_in .. s_out
-    s_per = np.concatenate([[s_in], np.linspace(0.0, 1.0, 25), [s_out]])
+    s_per = np.concatenate([[s_in], np.linspace(0.0, 1.0, 25), np.linspace(1.03, s_out, 5)])
     th_blade_25 = np.interp(np.linspace(0.0, 1.0, 25), s_grid, th_grid)
-    # Extrapolate straight axially upstream (constant theta) and tangentially downstream
+    # Extrapolate straight axially upstream (constant theta) and smooth tangential downstream
     dth_ds_out = (th_grid[-1] - th_grid[-2]) / (s_grid[-1] - s_grid[-2])
-    th_per_base = np.concatenate([[th_blade_25[0]], th_blade_25, [th_blade_25[-1] + dth_ds_out * (s_out - 1.0)]])
+    th_ext = th_blade_25[-1] + dth_ds_out * (np.linspace(1.03, s_out, 5) - 1.0)
+    th_per_base = np.concatenate([[th_blade_25[0]], th_blade_25, th_ext])
 
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
     gmsh.model.add("impeller_2d")
 
-    # Outer periodic domain: PERIODIC_1 at th_per_base, PERIODIC_2 at th_per_base + pitch_rad
-    p1_tags = [gmsh.model.geo.addPoint(float(s), float(th), 0.0) for s, th in zip(s_per, th_per_base)]
-    p2_tags = [gmsh.model.geo.addPoint(float(s), float(th + pitch_rad), 0.0) for s, th in zip(s_per, th_per_base)]
+    # Scale 2D meshing coordinates to near-isotropic physical meters:
+    # sx = 0.032 m/unit-s (meridional arc length), sy = 0.022 m/rad (mean passage radius)
+    sx, sy = 0.032, 0.022
+    pitch_y = sy * pitch_rad
+
+    p1_tags = [gmsh.model.geo.addPoint(float(sx * s), float(sy * th), 0.0) for s, th in zip(s_per, th_per_base)]
+    p2_tags = [gmsh.model.geo.addPoint(float(sx * s), float(sy * th + pitch_y), 0.0) for s, th in zip(s_per, th_per_base)]
 
     c_per1 = gmsh.model.geo.addSpline(p1_tags)
     c_out = gmsh.model.geo.addLine(p1_tags[-1], p2_tags[-1])
@@ -312,60 +480,96 @@ def generate_impeller_hex_mesh(
     c_in = gmsh.model.geo.addLine(p2_tags[0], p1_tags[0])
     outer_loop = gmsh.model.geo.addCurveLoop([c_per1, c_out, c_per2, c_in])
 
-    # Main blade at offset +0.25 * pitch_rad (s = 0.02 .. 0.99)
-    s_main = np.linspace(0.02, 0.99, 24)
+    # Main blade at offset +0.25 * pitch_rad (s = 0.02 .. 0.98) — smooth elliptical LE & TE
+    s_main = np.linspace(0.02, 0.98, 28)
     th_main = np.interp(s_main, s_grid, th_grid)
-    main_curves, main_loop = _make_2d_blade_loop(s_main, th_main, t_max_rad=0.048, dtheta_offset=0.25 * pitch_rad)
+    main_curves, main_loop, main_fans = _make_2d_blade_loop(s_main, th_main, t_max_rad=0.052, dtheta_offset=0.25 * pitch_rad, sx=sx, sy=sy)
 
-    # Splitter blade at offset +0.75 * pitch_rad (s = 0.35 .. 0.99)
-    s_split = np.linspace(0.35, 0.99, 18)
+    # Splitter blade at offset +0.75 * pitch_rad (s = 0.35 .. 0.98) — smooth elliptical LE & TE
+    s_split = np.linspace(0.35, 0.98, 22)
     th_split = np.interp(s_split, s_grid, th_grid)
-    split_curves, split_loop = _make_2d_blade_loop(s_split, th_split, t_max_rad=0.042, dtheta_offset=0.75 * pitch_rad)
+    split_curves, split_loop, split_fans = _make_2d_blade_loop(s_split, th_split, t_max_rad=0.046, dtheta_offset=0.75 * pitch_rad, sx=sx, sy=sy)
 
     surf = gmsh.model.geo.addPlaneSurface([outer_loop, main_loop, split_loop])
+    cap_surfs: list[int] = []
+    if tip_gap_mm > 0.0:
+        cap_surfs = [
+            gmsh.model.geo.addPlaneSurface([main_loop]),
+            gmsh.model.geo.addPlaneSurface([split_loop]),
+        ]
     gmsh.model.geo.synchronize()
 
-    # Exact 1:1 periodic translation in theta (+pitch_rad)
-    # Note: c_per2 runs from p2[-1] -> p2[0], so map c_per2 from -c_per1
-    trans_mat = [1, 0, 0, 0,  0, 1, 0, pitch_rad,  0, 0, 1, 0,  0, 0, 0, 1]
+    trans_mat = [1, 0, 0, 0,  0, 1, 0, pitch_y,  0, 0, 1, 0,  0, 0, 0, 1]
     gmsh.model.mesh.setPeriodic(1, [c_per2], [c_per1], trans_mat)
 
-    # 2D BoundaryLayer on main + splitter blades
+    # Smooth 2D BoundaryLayer with O-grid FanPointsList around LE/TE (zero folded quads!)
     bl = gmsh.model.mesh.field.add("BoundaryLayer")
     gmsh.model.mesh.field.setNumbers(bl, "CurvesList", main_curves + split_curves)
-    gmsh.model.mesh.field.setNumber(bl, "Size", 0.0020)  # ~0.04 mm normal in physical space
-    gmsh.model.mesh.field.setNumber(bl, "Ratio", 1.22)
-    gmsh.model.mesh.field.setNumber(bl, "Thickness", 0.028)
+    gmsh.model.mesh.field.setNumbers(bl, "FanPointsList", main_fans + split_fans)
+    if cap_surfs:
+        gmsh.model.mesh.field.setNumbers(bl, "ExcludedSurfacesList", cap_surfs)
+    gmsh.model.mesh.field.setNumber(bl, "Size", 0.00010)  # 0.10 mm first wall layer
+    gmsh.model.mesh.field.setNumber(bl, "Ratio", 1.25)
+    gmsh.model.mesh.field.setNumber(bl, "Thickness", 0.00060)
     gmsh.model.mesh.field.setNumber(bl, "Quads", 1)
     gmsh.model.mesh.field.setAsBoundaryLayer(bl)
 
-    gmsh.option.setNumber("Mesh.CharacteristicLengthMin", 0.006)
-    gmsh.option.setNumber("Mesh.CharacteristicLengthMax", 0.024)
+    gmsh.option.setNumber("Mesh.CharacteristicLengthMin", 0.00025)
+    gmsh.option.setNumber("Mesh.CharacteristicLengthMax", 0.00085)
     gmsh.option.setNumber("Mesh.RecombineAll", 1)
     gmsh.option.setNumber("Mesh.Algorithm", 8)  # Frontal-Delaunay for Quads
+    gmsh.option.setNumber("Mesh.Smoothing", 15)  # Laplacian/angle smoothing for crisp quads
     gmsh.model.mesh.generate(2)
 
-    def map_impeller(s_val: float, th_val: float, eta: float) -> tuple[float, float, float]:
-        rh, zh, rs, zs = _impeller_meridional(s_val, geom)
+    def map_impeller(u_val: float, v_val: float, eta: float) -> tuple[float, float, float]:
+        s_val = u_val / sx
+        th_val = v_val / sy
+        rh, zh, rs, zs = _impeller_meridional(s_val, geom, r_out_m=r_out_m, s_out_max=s_out)
         r = rh + eta * (rs - rh)
         z = zh + eta * (zs - zh)
         return (r * math.cos(th_val), r * math.sin(th_val), z)
 
-    counts = _extrude_2d_to_3d_su2(
-        n_span=n_span,
-        beta_span=1.9,
-        map_point_fn=map_impeller,
-        curve_groups={
-            "INLET": [c_in],
-            "OUTLET": [c_out],
-            "PERIODIC_1": [c_per1],
-            "PERIODIC_2": [c_per2],
-            "WALL": main_curves + split_curves,
-        },
-        out_path=out_path,
-        hub_marker="WALL",
-        shroud_marker="SHROUD",
-    )
+    if tip_gap_mm > 0.0:
+        # 0.20 mm tip gap relative to ~4.72 mm exit blade height b2 (~4.2% span)
+        b2_eff = max(0.0042, min(0.0062, c.b2_exit_m + 0.0008))
+        gap_frac = min(0.10, max(0.02, (tip_gap_mm * 1e-3) / b2_eff))
+        counts = _extrude_2d_to_3d_su2_with_tipgap(
+            n_span=n_span,
+            n_gap=n_gap,
+            gap_eta_frac=gap_frac,
+            beta_span=1.8,
+            map_point_fn=map_impeller,
+            pass_surf_tag=surf,
+            cap_surf_tags=cap_surfs,
+            curve_groups={
+                "INLET": [c_in],
+                "OUTLET": [c_out],
+                "PERIODIC_1": [c_per1],
+                "PERIODIC_2": [c_per2],
+                "WALL": main_curves + split_curves,
+            },
+            blade_marker="WALL",
+            out_path=out_path,
+            hub_marker="WALL",
+            shroud_marker="SHROUD",
+        )
+    else:
+        counts = _extrude_2d_to_3d_su2(
+            n_span=n_span,
+            beta_span=1.9,
+            map_point_fn=map_impeller,
+            curve_groups={
+                "INLET": [c_in],
+                "OUTLET": [c_out],
+                "PERIODIC_1": [c_per1],
+                "PERIODIC_2": [c_per2],
+                "WALL": main_curves + split_curves,
+            },
+            out_path=out_path,
+            hub_marker="WALL",
+            shroud_marker="SHROUD",
+            r_vaneless_split_m=0.0332,
+        )
     gmsh.finalize()
     return counts
 
@@ -478,11 +682,11 @@ def generate_diffuser_hex_mesh(
 
 if __name__ == "__main__":
     geom = FlowpathGeometry.model_validate_json(Path("artifacts/flowpath_geometry.json").read_text())
-    imp_out = Path("artifacts/mesh/fluid_impeller_60deg_hex.su2")
-    diff_out = Path("artifacts/mesh/fluid_diffuser_24deg_hex.su2")
-    print("Generating 100% hex/prism centrifugal impeller mesh...")
-    ic = generate_impeller_hex_mesh(geom, imp_out, n_span=22)
-    print("  Impeller:", ic)
-    print("Generating 100% hex/prism 15-wedge radial diffuser mesh...")
-    dc = generate_diffuser_hex_mesh(geom, diff_out, n_axial=18)
-    print("  Diffuser:", dc)
+    imp_shr = Path("artifacts/mesh/fluid_impeller_60deg_r355.su2")
+    imp_gap = Path("artifacts/mesh/fluid_impeller_60deg_r355_tipgap.su2")
+    print("Generating truncated r=35.5mm shrouded hex/prism impeller mesh...")
+    c1 = generate_impeller_hex_mesh(geom, imp_shr, n_span=22, r_out_m=0.0355, tip_gap_mm=0.0)
+    print("  Impeller r355 shrouded:", c1)
+    print("Generating truncated r=35.5mm 6-layer 0.20mm tip-gap hex/prism impeller mesh...")
+    c2 = generate_impeller_hex_mesh(geom, imp_gap, n_span=18, r_out_m=0.0355, tip_gap_mm=0.20, n_gap=6)
+    print("  Impeller r355 tip-gap:", c2)

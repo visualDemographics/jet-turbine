@@ -10,7 +10,9 @@ description: Non-negotiable physics verification gates, CAD/CFD audit workflow, 
   - **Mass conservation** (`|mdot_in - mdot_out| / mdot`): **`< 1.0%`** for engineering/preliminary CFD; **`< 0.1%`** for high-fidelity performance mapping.
   - **Energy / Rothalpy & 2nd-law bounds**: `< 1%` energy/rothalpy drift and `0 < eta_is < 1` (reject 1st-order `MUSCL = NO` `ROTATING_FRAME` runs with artificial rothalpy creation).
   - **Residuals & Flatness**: `3–5` orders of magnitude residual drop **plus** flat integral metrics (`eta_is`, PR, torque); never declare convergence from residuals alone.
+  - **Signed Flux & Matched Operating Points**: Compute mass balance via signed outward-normal flux (`np.dot(mvec, n_out)`, never `abs(dot)`), and never sync an unmatched mass-flow or failing-rothalpy 3D run into `cycle/` as spool-closed.
 - Expose solver artifacts (e.g., thermal clamping stress, unused `.sif` keywords, inducer stall, 1st-order rothalpy drift) explicitly in summaries.
+- **Zero Fabricated Citations**: Verify every `.bib` entry (authors, title, venue, year, DOI/arXiv) against primary publication records before compiling or sharing `thesis/main.pdf`.
 
 ## 2. Pre-Launch Cloud Audit Gate
 - Before launching any new production GCP Spot stage (`run1`, `run2a`, `run3`), prepare meshes and decks locally, run a first-principles BC/mesh audit, and wait for explicit user approval before creating a VM.
